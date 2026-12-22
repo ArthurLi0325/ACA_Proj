@@ -1,0 +1,1710 @@
+diff --git a/config/derivlist.txt b/config/derivlist.txt
+index 83df7dd..bb2def4 100644
+--- a/config/derivlist.txt
++++ b/config/derivlist.txt
+@@ -131,6 +131,7 @@ SVPBMT_SUPPORTED    0
+ SVNAPOT_SUPPORTED   0
+ SVINVAL_SUPPORTED   0
+ SVADU_SUPPORTED     0
++IDIV_ON_FPU         0
+ deriv syn_sram_rv64gc_noPriv syn_sram_rv64gc_pmp0
+ S_SUPPORTED         0
+ BIGENDIAN_SUPPORTED 0
+@@ -146,6 +147,7 @@ SVPBMT_SUPPORTED    0
+ SVNAPOT_SUPPORTED   0
+ SVINVAL_SUPPORTED   0
+ SVADU_SUPPORTED     0
++IDIV_ON_FPU         0
+ 
+ deriv syn_rv64gc_noFPU syn_rv64gc_noPriv
+ F_SUPPORTED         0
+@@ -444,6 +446,7 @@ ICACHE_SUPPORTED    0
+ SV32_SUPPORTED      0
+ SVINVAL_SUPPORTED   0
+ SVADU_SUPPORTED     0
++IDIV_ON_FPU         0
+ 
+ deriv nodcache_rv32gc rv32gc
+ DCACHE_SUPPORTED    0
+@@ -456,6 +459,7 @@ ZICBOZ_SUPPORTED    0
+ SV32_SUPPORTED      0
+ SVINVAL_SUPPORTED   0
+ SVADU_SUPPORTED     0
++IDIV_ON_FPU         0
+ 
+ # nocache_rv32gc must also disable several features incompatible with no cache
+ deriv nocache_rv32gc rv32gc
+@@ -470,6 +474,7 @@ ZICBOZ_SUPPORTED    0
+ SV32_SUPPORTED      0
+ SVINVAL_SUPPORTED   0
+ SVADU_SUPPORTED     0
++IDIV_ON_FPU         0
+ 
+ deriv noicache_rv64gc rv64gc
+ ICACHE_SUPPORTED    0
+@@ -480,6 +485,7 @@ SVPBMT_SUPPORTED    0
+ SVNAPOT_SUPPORTED   0
+ SVINVAL_SUPPORTED   0
+ SVADU_SUPPORTED     0
++IDIV_ON_FPU         0
+ 
+ deriv nodcache_rv64gc rv64gc
+ DCACHE_SUPPORTED    0
+@@ -495,6 +501,7 @@ SVINVAL_SUPPORTED   0
+ ZAAMO_SUPPORTED     0
+ ZALRSC_SUPPORTED    0
+ SVADU_SUPPORTED     0
++IDIV_ON_FPU         0
+ 
+ deriv nocache_rv64gc rv64gc
+ ICACHE_SUPPORTED    0
+@@ -511,6 +518,7 @@ SVINVAL_SUPPORTED   0
+ ZAAMO_SUPPORTED     0
+ ZALRSC_SUPPORTED    0
+ SVADU_SUPPORTED     0
++IDIV_ON_FPU         0
+ 
+ deriv way_1_4096_512_rv32gc rv32gc
+ DCACHE_NUMWAYS      32'd1
+@@ -1523,6 +1531,7 @@ SVPBMT_SUPPORTED    0
+ SVNAPOT_SUPPORTED   0
+ SVINVAL_SUPPORTED   0
+ SVADU_SUPPORTED     0
++IDIV_ON_FPU         0
+ BOOTROM_BASE        64'h700012340080
+ BOOTROM_RANGE       64'h10
+ CLINT_SUPPORTED     0
+@@ -1541,6 +1550,7 @@ SV57_SUPPORTED      0
+ 
+ deriv sv39_nosvadu sv39
+ SVADU_SUPPORTED     0
++IDIV_ON_FPU         0
+ 
+ deriv sv39_nosvnapot sv39
+ SVNAPOT_SUPPORTED     0
+@@ -1550,6 +1560,7 @@ SVPBMT_SUPPORTED     0
+ 
+ deriv sv32_nosvadu rv32gc
+ SVADU_SUPPORTED     0
++IDIV_ON_FPU         0
+ 
+ # Breker tests require a different memory configuration
+ # See tests/breker/README.md for details on the testsuite
+@@ -1688,3 +1699,174 @@ ICACHE_LINELENINBITS   32'd256
+ derive rv32gc_novm_cache_4way_64KB_512Bline  rv32gc_novm_cache_4way_64KB_256Bline
+ DCACHE_LINELENINBITS   32'd512
+ ICACHE_LINELENINBITS   32'd512
++
++# ACA term project: RV64IMC baseline (Zicsr, Zicntr, Zifencei; caches and the rv64gc memory
++# system kept), and the same core with the Xqmac custom-0 unit (dot8, rq, rq.a)
++deriv rv64imc rv64gc
++ZICOND_SUPPORTED    0
++ZAAMO_SUPPORTED     0
++ZALRSC_SUPPORTED    0
++ZBA_SUPPORTED       0
++ZBB_SUPPORTED       0
++ZBS_SUPPORTED       0
++ZBC_SUPPORTED       0
++ZBKB_SUPPORTED      0
++ZBKC_SUPPORTED      0
++ZBKX_SUPPORTED      0
++ZKND_SUPPORTED      0
++ZKNE_SUPPORTED      0
++ZKNH_SUPPORTED      0
++ZCB_SUPPORTED       0
++ZCD_SUPPORTED       0
++F_SUPPORTED         0
++D_SUPPORTED         0
++ZFH_SUPPORTED       0
++ZFA_SUPPORTED       0
++S_SUPPORTED         0
++SSTC_SUPPORTED      0
++ZICBOM_SUPPORTED    0
++ZICBOZ_SUPPORTED    0
++ZICBOP_SUPPORTED    0
++SV39_SUPPORTED      0
++SV48_SUPPORTED      0
++SV57_SUPPORTED      0
++SVPBMT_SUPPORTED    0
++SVNAPOT_SUPPORTED   0
++SVINVAL_SUPPORTED   0
++SVADU_SUPPORTED     0
++IDIV_ON_FPU         0
++
++deriv rv64imc_xqmac rv64imc
++XQMAC_SUPPORTED     1
++
++deriv rv64imc_xqv rv64imc_xqmac
++XQV_SUPPORTED       1
++
++# Synthesis versions (caches and predictor trimmed like the other syn_ configurations)
++deriv syn_rv64imc rv64imc syn_rv32e
++deriv syn_rv64imc_xqmac rv64imc_xqmac syn_rv32e
++deriv syn_rv64imc_xqv rv64imc_xqv syn_rv32e
++
++# Synthesis versions with the caches, branch predictor and BTB of the simulated cores, in SRAM macros
++deriv syn_sram_rv64imc rv64imc syn_sram_rv32e
++deriv syn_sram_rv64imc_xqmac rv64imc_xqmac syn_sram_rv32e
++deriv syn_sram_rv64imc_xqv rv64imc_xqv syn_sram_rv32e
++
++# D-cache size study: 4-way caches of 4, 8 and 32 KB (the base configurations have 16 KB)
++deriv rv64imc_d4k rv64imc
++DCACHE_WAYSIZEINBYTES 32'd1024
++
++deriv rv64imc_d8k rv64imc
++DCACHE_WAYSIZEINBYTES 32'd2048
++
++deriv rv64imc_d32k rv64imc
++DCACHE_WAYSIZEINBYTES 32'd8192
++
++deriv rv64imc_xqmac_d4k rv64imc_xqmac
++DCACHE_WAYSIZEINBYTES 32'd1024
++
++deriv rv64imc_xqmac_d8k rv64imc_xqmac
++DCACHE_WAYSIZEINBYTES 32'd2048
++
++deriv rv64imc_xqmac_d32k rv64imc_xqmac
++DCACHE_WAYSIZEINBYTES 32'd8192
++
++deriv rv64imc_xqv_d4k rv64imc_xqv
++DCACHE_WAYSIZEINBYTES 32'd1024
++
++deriv rv64imc_xqv_d8k rv64imc_xqv
++DCACHE_WAYSIZEINBYTES 32'd2048
++
++deriv rv64imc_xqv_d32k rv64imc_xqv
++DCACHE_WAYSIZEINBYTES 32'd8192
++
++# Minimum-memory study: fewer ways at 64 sets (same SRAM macros), smaller predictor tables
++
++deriv rv64imc_dw1 rv64imc
++DCACHE_NUMWAYS 32'd1
++
++deriv rv64imc_dw2 rv64imc
++DCACHE_NUMWAYS 32'd2
++
++deriv rv64imc_iw1 rv64imc
++ICACHE_NUMWAYS 32'd1
++
++deriv rv64imc_iw2 rv64imc
++ICACHE_NUMWAYS 32'd2
++
++deriv rv64imc_bp8 rv64imc
++BPRED_SIZE 32'd8
++BTB_SIZE 32'd8
++
++deriv rv64imc_bp6 rv64imc
++BPRED_SIZE 32'd6
++BTB_SIZE 32'd6
++
++deriv rv64imc_xqmac_dw1 rv64imc_xqmac
++DCACHE_NUMWAYS 32'd1
++
++deriv rv64imc_xqmac_dw2 rv64imc_xqmac
++DCACHE_NUMWAYS 32'd2
++
++deriv rv64imc_xqmac_iw1 rv64imc_xqmac
++ICACHE_NUMWAYS 32'd1
++
++deriv rv64imc_xqmac_iw2 rv64imc_xqmac
++ICACHE_NUMWAYS 32'd2
++
++deriv rv64imc_xqmac_bp8 rv64imc_xqmac
++BPRED_SIZE 32'd8
++BTB_SIZE 32'd8
++
++deriv rv64imc_xqmac_bp6 rv64imc_xqmac
++BPRED_SIZE 32'd6
++BTB_SIZE 32'd6
++
++deriv rv64imc_xqv_dw1 rv64imc_xqv
++DCACHE_NUMWAYS 32'd1
++
++deriv rv64imc_xqv_dw2 rv64imc_xqv
++DCACHE_NUMWAYS 32'd2
++
++deriv rv64imc_xqv_iw1 rv64imc_xqv
++ICACHE_NUMWAYS 32'd1
++
++deriv rv64imc_xqv_iw2 rv64imc_xqv
++ICACHE_NUMWAYS 32'd2
++
++deriv rv64imc_xqv_bp8 rv64imc_xqv
++BPRED_SIZE 32'd8
++BTB_SIZE 32'd8
++
++deriv rv64imc_xqv_bp6 rv64imc_xqv
++BPRED_SIZE 32'd6
++BTB_SIZE 32'd6
++
++# Synthesis with the smallest memories that keep the cycle count within 1% (QKV FC and one encoder block)
++deriv syn_sram_rv64imc_min syn_sram_rv64imc
++DCACHE_NUMWAYS 32'd2
++ICACHE_NUMWAYS 32'd1
++
++deriv syn_sram_rv64imc_xqmac_min syn_sram_rv64imc_xqmac
++ICACHE_NUMWAYS 32'd1
++BPRED_SIZE 32'd8
++BTB_SIZE 32'd8
++
++deriv syn_sram_rv64imc_xqv_min syn_sram_rv64imc_xqv
++ICACHE_NUMWAYS 32'd1
++BPRED_SIZE 32'd8
++BTB_SIZE 32'd8
++
++deriv rv64imc_min rv64imc
++DCACHE_NUMWAYS 32'd2
++ICACHE_NUMWAYS 32'd1
++
++deriv rv64imc_xqmac_min rv64imc_xqmac
++ICACHE_NUMWAYS 32'd1
++BPRED_SIZE 32'd8
++BTB_SIZE 32'd8
++
++deriv rv64imc_xqv_min rv64imc_xqv
++ICACHE_NUMWAYS 32'd1
++BPRED_SIZE 32'd8
++BTB_SIZE 32'd8
+diff --git a/config/rv32e/config.vh b/config/rv32e/config.vh
+index ffaca32..54fb962 100644
+--- a/config/rv32e/config.vh
++++ b/config/rv32e/config.vh
+@@ -29,6 +29,8 @@ localparam logic ZIFENCEI_SUPPORTED = 0; // Instruction-Fetch fence
+ localparam logic ZICSR_SUPPORTED    = 0; // CSR Instructions
+ localparam logic ZICCLSM_SUPPORTED  = 0; // Misaligned loads/stores
+ localparam logic ZICOND_SUPPORTED   = 0; // Integer conditional operations
++localparam logic XQMAC_SUPPORTED    = 0; // ACA project: Xqmac custom-0 unit (dot8, rq, rq.a)
++localparam logic XQV_SUPPORTED      = 0; // ACA project: X3 vector unit (VLEN 256 subset + vqdot8.vx, custom-2)
+ 
+ // Multiplication & division extensions
+ // M implies (and in the configuration file requires) Zmmul
+diff --git a/config/rv32gc/config.vh b/config/rv32gc/config.vh
+index 3f82869..92bede7 100644
+--- a/config/rv32gc/config.vh
++++ b/config/rv32gc/config.vh
+@@ -29,6 +29,8 @@ localparam logic ZIFENCEI_SUPPORTED = 1; // Instruction-Fetch fence
+ localparam logic ZICSR_SUPPORTED    = 1; // CSR Instructions
+ localparam logic ZICCLSM_SUPPORTED  = 0; // Misaligned loads/stores
+ localparam logic ZICOND_SUPPORTED   = 1; // Integer conditional operations
++localparam logic XQMAC_SUPPORTED    = 0; // ACA project: Xqmac custom-0 unit (dot8, rq, rq.a)
++localparam logic XQV_SUPPORTED      = 0; // ACA project: X3 vector unit (VLEN 256 subset + vqdot8.vx, custom-2)
+ 
+ // Multiplication & division extensions
+ // M implies (and in the configuration file requires) Zmmul
+diff --git a/config/rv32i/config.vh b/config/rv32i/config.vh
+index e49d3e5..ed9ebf4 100644
+--- a/config/rv32i/config.vh
++++ b/config/rv32i/config.vh
+@@ -29,6 +29,8 @@ localparam logic ZIFENCEI_SUPPORTED = 0; // Instruction-Fetch fence
+ localparam logic ZICSR_SUPPORTED    = 0; // CSR Instructions
+ localparam logic ZICCLSM_SUPPORTED  = 0; // Misaligned loads/stores
+ localparam logic ZICOND_SUPPORTED   = 0; // Integer conditional operations
++localparam logic XQMAC_SUPPORTED    = 0; // ACA project: Xqmac custom-0 unit (dot8, rq, rq.a)
++localparam logic XQV_SUPPORTED      = 0; // ACA project: X3 vector unit (VLEN 256 subset + vqdot8.vx, custom-2)
+ 
+ // Multiplication & division extensions
+ // M implies (and in the configuration file requires) Zmmul
+diff --git a/config/rv32imc/config.vh b/config/rv32imc/config.vh
+index 7224b15..6f5809c 100644
+--- a/config/rv32imc/config.vh
++++ b/config/rv32imc/config.vh
+@@ -29,6 +29,8 @@ localparam logic ZIFENCEI_SUPPORTED = 0; // Instruction-Fetch fence
+ localparam logic ZICSR_SUPPORTED    = 1; // CSR Instructions
+ localparam logic ZICCLSM_SUPPORTED  = 0; // Misaligned loads/stores
+ localparam logic ZICOND_SUPPORTED   = 0; // Integer conditional operations
++localparam logic XQMAC_SUPPORTED    = 0; // ACA project: Xqmac custom-0 unit (dot8, rq, rq.a)
++localparam logic XQV_SUPPORTED      = 0; // ACA project: X3 vector unit (VLEN 256 subset + vqdot8.vx, custom-2)
+ 
+ // Multiplication & division extensions
+ // M implies (and in the configuration file requires) Zmmul
+diff --git a/config/rv32imcb/config.vh b/config/rv32imcb/config.vh
+index d86667d..69e31ee 100644
+--- a/config/rv32imcb/config.vh
++++ b/config/rv32imcb/config.vh
+@@ -31,6 +31,8 @@ localparam logic ZIFENCEI_SUPPORTED = 0; // Instruction-Fetch fence
+ localparam logic ZICSR_SUPPORTED    = 1; // CSR Instructions
+ localparam logic ZICCLSM_SUPPORTED  = 0; // Misaligned loads/stores
+ localparam logic ZICOND_SUPPORTED   = 0; // Integer conditional operations
++localparam logic XQMAC_SUPPORTED    = 0; // ACA project: Xqmac custom-0 unit (dot8, rq, rq.a)
++localparam logic XQV_SUPPORTED      = 0; // ACA project: X3 vector unit (VLEN 256 subset + vqdot8.vx, custom-2)
+ 
+ // Multiplication & division extensions
+ // M implies (and in the configuration file requires) Zmmul
+diff --git a/config/rv64gc/config.vh b/config/rv64gc/config.vh
+index 8cab74a..de992be 100644
+--- a/config/rv64gc/config.vh
++++ b/config/rv64gc/config.vh
+@@ -29,6 +29,8 @@ localparam logic ZIFENCEI_SUPPORTED = 1; // Instruction-Fetch fence
+ localparam logic ZICSR_SUPPORTED    = 1; // CSR Instructions
+ localparam logic ZICCLSM_SUPPORTED  = 1; // Misaligned loads/stores
+ localparam logic ZICOND_SUPPORTED   = 1; // Integer conditional operations
++localparam logic XQMAC_SUPPORTED    = 0; // ACA project: Xqmac custom-0 unit (dot8, rq, rq.a)
++localparam logic XQV_SUPPORTED      = 0; // ACA project: X3 vector unit (VLEN 256 subset + vqdot8.vx, custom-2)
+ 
+ // Multiplication & division extensions
+ // M implies (and in the configuration file requires) Zmmul
+diff --git a/config/rv64i/config.vh b/config/rv64i/config.vh
+index 053138e..3314b5c 100644
+--- a/config/rv64i/config.vh
++++ b/config/rv64i/config.vh
+@@ -29,6 +29,8 @@ localparam logic ZIFENCEI_SUPPORTED = 0; // Instruction-Fetch fence
+ localparam logic ZICSR_SUPPORTED    = 0; // CSR Instructions
+ localparam logic ZICCLSM_SUPPORTED  = 0; // Misaligned loads/stores
+ localparam logic ZICOND_SUPPORTED   = 0; // Integer conditional operations
++localparam logic XQMAC_SUPPORTED    = 0; // ACA project: Xqmac custom-0 unit (dot8, rq, rq.a)
++localparam logic XQV_SUPPORTED      = 0; // ACA project: X3 vector unit (VLEN 256 subset + vqdot8.vx, custom-2)
+ 
+ // Multiplication & division extensions
+ // M implies (and in the configuration file requires) Zmmul
+diff --git a/config/shared/parameter-defs.vh b/config/shared/parameter-defs.vh
+index e505918..d215120 100644
+--- a/config/shared/parameter-defs.vh
++++ b/config/shared/parameter-defs.vh
+@@ -114,6 +114,8 @@ localparam cvw_t P = '{
+   INSTR_CLASS_PRED :  INSTR_CLASS_PRED,
+   RADIX :        RADIX,
+   DIVCOPIES :        DIVCOPIES,
++  XQMAC_SUPPORTED :      XQMAC_SUPPORTED,
++  XQV_SUPPORTED :        XQV_SUPPORTED,
+   ZBA_SUPPORTED :        ZBA_SUPPORTED,
+   ZBB_SUPPORTED :        ZBB_SUPPORTED,
+   ZBC_SUPPORTED :        ZBC_SUPPORTED,
+diff --git a/src/cvw.sv b/src/cvw.sv
+index 4c4e482..8921ce4 100644
+--- a/src/cvw.sv
++++ b/src/cvw.sv
+@@ -221,6 +221,8 @@ typedef struct packed {
+   int           DIVCOPIES;
+ 
+   // bit manipulation
++  logic         XQMAC_SUPPORTED;
++  logic         XQV_SUPPORTED;
+   logic         ZBA_SUPPORTED;
+   logic         ZBB_SUPPORTED;
+   logic         ZBC_SUPPORTED;
+diff --git a/src/generic/mem/ram1p1rwbe_64x128.sv b/src/generic/mem/ram1p1rwbe_64x128.sv
+index 8fcad1e..6375b7c 100644
+--- a/src/generic/mem/ram1p1rwbe_64x128.sv
++++ b/src/generic/mem/ram1p1rwbe_64x128.sv
+@@ -26,6 +26,14 @@ module ram1p1rwbe_64x128(
+ 
+   // replace "generic64x128RAM" with "TS1N..64X128.." module from your memory vendor
+   // generic64x128RAM sramIP (.CLK, .CEB, .WEB, .A, .D, .BWEB, .Q);
++`ifdef SAED32_SRAM
++  // SAED32: one 64x8 macro per byte keeps the byte write enables (BWEB is active low)
++  for (genvar i = 0; i < 16; i++) begin : sram_byte
++    SRAM1RW64x8 sramIP(.A(A), .CE(CLK), .WEB(WEB | BWEB[i*8]), .OEB(1'b0), .CSB(CEB),
++                       .I(D[i*8 +: 8]), .O(Q[i*8 +: 8]));
++  end
++`else
+   TS1N28HPCPSVTB64X128M4SW sramIP(.CLK, .CEB, .WEB, .A, .D, .BWEB, .Q);
++`endif
+ 
+ endmodule
+diff --git a/src/generic/mem/ram1p1rwbe_64x44.sv b/src/generic/mem/ram1p1rwbe_64x44.sv
+index aca23dc..67374c2 100644
+--- a/src/generic/mem/ram1p1rwbe_64x44.sv
++++ b/src/generic/mem/ram1p1rwbe_64x44.sv
+@@ -26,6 +26,17 @@ module ram1p1rwbe_64x44(
+ 
+   // replace "generic64x44RAM" with "TS1N..64X44.." module from your memory vendor
+   // generic64x44RAM sramIP (.CLK, .CEB, .WEB, .A, .D, .BWEB, .Q);
++`ifdef SAED32_SRAM
++  // SAED32: six 64x8 macros (48 bits, 4 unused); BWEB is active low
++  logic [47:0] DPad, QPad;
++  assign DPad = {4'b0, D};
++  assign Q = QPad[43:0];
++  for (genvar i = 0; i < 6; i++) begin : sram_byte
++    SRAM1RW64x8 sramIP(.A(A), .CE(CLK), .WEB(WEB | BWEB[i*8]), .OEB(1'b0), .CSB(CEB),
++                       .I(DPad[i*8 +: 8]), .O(QPad[i*8 +: 8]));
++  end
++`else
+   TS1N28HPCPSVTB64X44M4SW sramIP(.CLK, .CEB, .WEB, .A, .D, .BWEB, .Q);
++`endif
+ 
+ endmodule
+diff --git a/src/generic/mem/ram2p1r1wbe.sv b/src/generic/mem/ram2p1r1wbe.sv
+index a22a44a..5e7389e 100644
+--- a/src/generic/mem/ram2p1r1wbe.sv
++++ b/src/generic/mem/ram2p1r1wbe.sv
+@@ -50,6 +50,22 @@ module ram2p1r1wbe import cvw::*; #(parameter USE_SRAM = 0, DEPTH = 1024, WIDTH
+       .QA(rd1),
+       .QB());
+ 
++  end else if ((USE_SRAM == 1) & (WIDTH == 68) & ((DEPTH == 128) | (DEPTH == 256) | (DEPTH == 512))) begin
++
++    // Smaller BTB: DEPTH/128 banks of the same 128x32 macros
++    logic [WIDTH-1:0] BitWriteMask;
++    for (genvar index = 0; index < WIDTH; index++)
++      assign BitWriteMask[index] = bwe2[index/8];
++    ram2p1r1wbe_nx68 #(.DEPTH(DEPTH)) memory1(.CLKA(clk), .CLKB(clk),
++      .CEBA(~ce1), .CEBB(~ce2),
++      .WEBA(1'b1), .WEBB(~we2),
++      .AA(ra1), .AB(wa2),
++      .DA('0),
++      .DB(wd2),
++      .BWEBA('1), .BWEBB(~BitWriteMask),
++      .QA(rd1),
++      .QB());
++
+   end else if ((USE_SRAM == 1) & (WIDTH == 36) & (DEPTH == 1024)) begin
+ 
+     logic [WIDTH-1:0] BitWriteMask;
+@@ -73,7 +89,7 @@ module ram2p1r1wbe import cvw::*; #(parameter USE_SRAM = 0, DEPTH = 1024, WIDTH
+     localparam SRAMNUMSETS = SRAMWIDTH/WIDTH;
+     logic [SRAMWIDTH-1:0]     SRAMReadData;
+     logic [SRAMWIDTH-1:0]     SRAMWriteData;
+-    logic [SRAMWIDTH-1:0]     RD1Sets[SRAMNUMSETS-1:0];
++    logic [WIDTH-1:0]         RD1Sets[SRAMNUMSETS-1:0];
+     logic [SRAMNUMSETS-1:0]   SRAMBitMaskPre;
+     logic [SRAMWIDTH-1:0]     SRAMBitMask;
+     logic [$clog2(DEPTH)-1:0] RA1Q;
+@@ -98,6 +114,37 @@ module ram2p1r1wbe import cvw::*; #(parameter USE_SRAM = 0, DEPTH = 1024, WIDTH
+       .QA(SRAMReadData),
+       .QB());
+ 
++  end else if ((USE_SRAM == 1) & (WIDTH == 2) & ((DEPTH == 128) | (DEPTH == 256) | (DEPTH == 512))) begin
++
++    // Smaller gshare table: DEPTH/64 2-bit entries in each word of a 64-entry SRAM
++    localparam SRAMNUMSETS = DEPTH/64;
++    localparam SRAMWIDTH = SRAMNUMSETS*WIDTH;
++    logic [SRAMWIDTH-1:0]     SRAMReadData;
++    logic [SRAMWIDTH-1:0]     SRAMWriteData;
++    logic [WIDTH-1:0]         RD1Sets[SRAMNUMSETS-1:0];
++    logic [SRAMNUMSETS-1:0]   SRAMBitMaskPre;
++    logic [SRAMWIDTH-1:0]     SRAMBitMask;
++    logic [$clog2(DEPTH)-1:0] RA1Q;
++
++    onehotdecoder #($clog2(SRAMNUMSETS)) oh1(wa2[$clog2(SRAMNUMSETS)-1:0], SRAMBitMaskPre);
++    for (genvar index = 0; index < SRAMNUMSETS; index++) begin : readdatalinesetsmux
++      assign RD1Sets[index] = SRAMReadData[(index*WIDTH)+WIDTH-1 : (index*WIDTH)];
++      assign SRAMWriteData[index*WIDTH +: WIDTH] = wd2;
++      assign SRAMBitMask[index*WIDTH +: WIDTH] = {WIDTH{SRAMBitMaskPre[index] & bwe2[0]}};
++    end
++    flopen #($clog2(DEPTH)) mem_reg1 (clk, ce1, ra1, RA1Q);
++    assign rd1 = RD1Sets[RA1Q[$clog2(SRAMNUMSETS)-1:0]];
++    ram2p1r1wbe_64xn #(.LANES(SRAMNUMSETS)) memory2(.CLKA(clk), .CLKB(clk),
++      .CEBA(~ce1), .CEBB(~ce2),
++      .WEBA(1'b1), .WEBB(~we2),
++      .AA(ra1[$clog2(DEPTH)-1:$clog2(SRAMNUMSETS)]),
++      .AB(wa2[$clog2(DEPTH)-1:$clog2(SRAMNUMSETS)]),
++      .DA('0),
++      .DB(SRAMWriteData),
++      .BWEBA('1), .BWEBB(~SRAMBitMask),
++      .QA(SRAMReadData),
++      .QB());
++
+   end else begin : ram
+ 
+     ///////////////////////////////////////////////////////////////////////////////
+diff --git a/src/generic/mem/ram2p1r1wbe_1024x68.sv b/src/generic/mem/ram2p1r1wbe_1024x68.sv
+index f92834b..2fbdee6 100644
+--- a/src/generic/mem/ram2p1r1wbe_1024x68.sv
++++ b/src/generic/mem/ram2p1r1wbe_1024x68.sv
+@@ -34,8 +34,37 @@ module ram2p1r1wbe_1024x68(
+   // replace "generic1024x68RAM" with "TSDN..1024X68.." module from your memory vendor
+   // generic1024x68RAM sramIP (.CLKA, .CLKB, .CEBA, .CEBB, .WEBA, .WEBB,
+   //          .AA, .AB, .DA, .DB, .BWEBA, .BWEBB, .QA, .QB);
++`ifdef SAED32_SRAM
++  // SAED32: 8 depth banks x 3 width slices of 128x32 dual-port macros (1024 x 96, 28 bits unused).
++  // A slice writes when any of its BWEB bits is enabled (active low).
++  logic [95:0] DAPad, DBPad, BWEBAPad, BWEBBPad, QAPad, QBPad;
++  logic [95:0] QABank [0:7];
++  logic [95:0] QBBank [0:7];
++  logic [2:0]  AABankQ, ABBankQ;
++  assign DAPad = {28'b0, DA};
++  assign DBPad = {28'b0, DB};
++  assign BWEBAPad = {{28{1'b1}}, BWEBA};
++  assign BWEBBPad = {{28{1'b1}}, BWEBB};
++  assign QAPad = QABank[AABankQ];
++  assign QBPad = QBBank[ABBankQ];
++  assign QA = QAPad[67:0];
++  assign QB = QBPad[67:0];
++  always_ff @(posedge CLKA) if (!CEBA) AABankQ <= AA[9:7];
++  always_ff @(posedge CLKB) if (!CEBB) ABBankQ <= AB[9:7];
++  for (genvar bank = 0; bank < 8; bank++) begin : depth_bank
++    for (genvar slice = 0; slice < 3; slice++) begin : width_slice
++      SRAM2RW128x32 sramIP(.A1(AA[6:0]), .A2(AB[6:0]), .CE1(CLKA), .CE2(CLKB),
++        .WEB1(WEBA | (&BWEBAPad[slice*32 +: 32])), .WEB2(WEBB | (&BWEBBPad[slice*32 +: 32])),
++        .OEB1(1'b0), .OEB2(1'b0),
++        .CSB1(CEBA | (AA[9:7] != bank)), .CSB2(CEBB | (AB[9:7] != bank)),
++        .I1(DAPad[slice*32 +: 32]), .I2(DBPad[slice*32 +: 32]),
++        .O1(QABank[bank][slice*32 +: 32]), .O2(QBBank[bank][slice*32 +: 32]));
++    end
++  end
++`else
+   TSDN28HPCPA1024X68M4MW sramIP(.CLKA, .CLKB, .CEBA, .CEBB, .WEBA, .WEBB,
+     .AA, .AB, .DA, .DB, .BWEBA, .BWEBB, .QA, .QB,
+     .RTSEL(2'b01), .WTSEL(2'b01), .VG(1'b1), .VS(1'b1)); // timing and voltage settings required by the datasheet
+ 
++`endif
+ endmodule
+diff --git a/src/generic/mem/ram2p1r1wbe_64x32.sv b/src/generic/mem/ram2p1r1wbe_64x32.sv
+index cbe48c3..1ea38eb 100644
+--- a/src/generic/mem/ram2p1r1wbe_64x32.sv
++++ b/src/generic/mem/ram2p1r1wbe_64x32.sv
+@@ -34,7 +34,22 @@ module ram2p1r1wbe_64x32(
+   // replace "generic64x32RAM" with "TSDN..64X32.." module from your memory vendor
+   // generic64x32RAM sramIP (.CLKA, .CLKB, .CEBA, .CEBB, .WEBA, .WEBB,
+   //        .AA, .AB, .DA, .DB, .BWEBA, .BWEBB, .QA, .QB);
++`ifdef SAED32_SRAM
++  // SAED32: sixteen 64x4 dual-port macros, 2 bits used in each, so that every 2-bit field
++  // (one branch-history counter) has its own write enable. A lane writes when its BWEB bits are
++  // enabled (active low).
++  for (genvar i = 0; i < 16; i++) begin : sram_lane
++    logic [3:0] O1, O2;
++    SRAM2RW64x4 sramIP(.A1(AA), .A2(AB), .CE1(CLKA), .CE2(CLKB),
++                       .WEB1(WEBA | (&BWEBA[i*2 +: 2])), .WEB2(WEBB | (&BWEBB[i*2 +: 2])),
++                       .OEB1(1'b0), .OEB2(1'b0), .CSB1(CEBA), .CSB2(CEBB),
++                       .I1({2'b0, DA[i*2 +: 2]}), .I2({2'b0, DB[i*2 +: 2]}), .O1(O1), .O2(O2));
++    assign QA[i*2 +: 2] = O1[1:0];
++    assign QB[i*2 +: 2] = O2[1:0];
++  end
++`else
+   TSDN28HPCPA64X32M4MW sramIP(.CLKA, .CLKB, .CEBA, .CEBB, .WEBA, .WEBB,
+     .AA, .AB, .DA, .DB, .BWEBA, .BWEBB, .QA, .QB,
+     .RTSEL(2'b01), .WTSEL(2'b01), .VG(1'b1), .VS(1'b1)); // timing and voltage settings required by the datasheet
++`endif
+ endmodule
+diff --git a/src/generic/mem/ram2p1r1wbe_64xn.sv b/src/generic/mem/ram2p1r1wbe_64xn.sv
+new file mode 100644
+index 0000000..ce41309
+--- /dev/null
++++ b/src/generic/mem/ram2p1r1wbe_64xn.sv
+@@ -0,0 +1,40 @@
++///////////////////////////////////////////
++// ram2p1r1wbe_64xn.sv
++//
++// Purpose: 64 x (2*LANES) two-port SRAM macro wrapper for a gshare table smaller than
++//          1024 entries: LANES 2-bit counters in each 64-entry row.
++//
++// A component of the CORE-V-WALLY configurable RISC-V project.
++// https://github.com/openhwfoundation/cvw
++//
++// SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
++////////////////////////////////////////////////////////////////////////////////////////////////
++
++module ram2p1r1wbe_64xn #(parameter LANES = 4) (
++  input  logic               CLKA,
++  input  logic               CLKB,
++  input  logic               CEBA,
++  input  logic               CEBB,
++  input  logic               WEBA,
++  input  logic               WEBB,
++  input  logic [5:0]         AA,
++  input  logic [5:0]         AB,
++  input  logic [2*LANES-1:0] DA,
++  input  logic [2*LANES-1:0] DB,
++  input  logic [2*LANES-1:0] BWEBA,
++  input  logic [2*LANES-1:0] BWEBB,
++  output logic [2*LANES-1:0] QA,
++  output logic [2*LANES-1:0] QB
++);
++  // SAED32: LANES 64x4 dual-port macros, 2 bits used in each, so that every 2-bit counter has its
++  // own write enable. A lane writes when its BWEB bits are enabled (active low).
++  for (genvar i = 0; i < LANES; i++) begin : sram_lane
++    logic [3:0] O1, O2;
++    SRAM2RW64x4 sramIP(.A1(AA), .A2(AB), .CE1(CLKA), .CE2(CLKB),
++                       .WEB1(WEBA | (&BWEBA[i*2 +: 2])), .WEB2(WEBB | (&BWEBB[i*2 +: 2])),
++                       .OEB1(1'b0), .OEB2(1'b0), .CSB1(CEBA), .CSB2(CEBB),
++                       .I1({2'b0, DA[i*2 +: 2]}), .I2({2'b0, DB[i*2 +: 2]}), .O1(O1), .O2(O2));
++    assign QA[i*2 +: 2] = O1[1:0];
++    assign QB[i*2 +: 2] = O2[1:0];
++  end
++endmodule
+diff --git a/src/generic/mem/ram2p1r1wbe_nx68.sv b/src/generic/mem/ram2p1r1wbe_nx68.sv
+new file mode 100644
+index 0000000..700f211
+--- /dev/null
++++ b/src/generic/mem/ram2p1r1wbe_nx68.sv
+@@ -0,0 +1,70 @@
++///////////////////////////////////////////
++// ram2p1r1wbe_nx68.sv
++//
++// Purpose: DEPTHx68 two-port SRAM macro wrapper for a BTB smaller than 1024 entries
++//          (DEPTH = 128, 256 or 512).
++//
++// A component of the CORE-V-WALLY configurable RISC-V project.
++// https://github.com/openhwfoundation/cvw
++//
++// SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
++////////////////////////////////////////////////////////////////////////////////////////////////
++
++module ram2p1r1wbe_nx68 #(parameter DEPTH = 256) (
++  input  logic                     CLKA,
++  input  logic                     CLKB,
++  input  logic                     CEBA,
++  input  logic                     CEBB,
++  input  logic                     WEBA,
++  input  logic                     WEBB,
++  input  logic [$clog2(DEPTH)-1:0] AA,
++  input  logic [$clog2(DEPTH)-1:0] AB,
++  input  logic [67:0]              DA,
++  input  logic [67:0]              DB,
++  input  logic [67:0]              BWEBA,
++  input  logic [67:0]              BWEBB,
++  output logic [67:0]              QA,
++  output logic [67:0]              QB
++);
++  localparam BANKS = DEPTH/128;
++  localparam AW    = $clog2(DEPTH);
++  // SAED32: BANKS depth banks x 3 width slices of 128x32 dual-port macros (DEPTH x 96, 28 bits unused).
++  // A slice writes when any of its BWEB bits is enabled (active low).
++  logic [95:0] DAPad, DBPad, BWEBAPad, BWEBBPad, QAPad, QBPad;
++  logic [95:0] QABank [0:BANKS-1];
++  logic [95:0] QBBank [0:BANKS-1];
++  assign DAPad = {28'b0, DA};
++  assign DBPad = {28'b0, DB};
++  assign BWEBAPad = {{28{1'b1}}, BWEBA};
++  assign BWEBBPad = {{28{1'b1}}, BWEBB};
++  assign QA = QAPad[67:0];
++  assign QB = QBPad[67:0];
++  if (BANKS == 1) begin : one_bank
++    assign QAPad = QABank[0];
++    assign QBPad = QBBank[0];
++  end else begin : bank_select
++    logic [AW-8:0] AABankQ, ABBankQ;
++    always_ff @(posedge CLKA) if (!CEBA) AABankQ <= AA[AW-1:7];
++    always_ff @(posedge CLKB) if (!CEBB) ABBankQ <= AB[AW-1:7];
++    assign QAPad = QABank[AABankQ];
++    assign QBPad = QBBank[ABBankQ];
++  end
++  for (genvar bank = 0; bank < BANKS; bank++) begin : depth_bank
++    logic BankA, BankB;
++    if (BANKS == 1) begin : one
++      assign BankA = 1'b1;
++      assign BankB = 1'b1;
++    end else begin : sel
++      assign BankA = (AA[AW-1:7] == bank);
++      assign BankB = (AB[AW-1:7] == bank);
++    end
++    for (genvar slice = 0; slice < 3; slice++) begin : width_slice
++      SRAM2RW128x32 sramIP(.A1(AA[6:0]), .A2(AB[6:0]), .CE1(CLKA), .CE2(CLKB),
++        .WEB1(WEBA | (&BWEBAPad[slice*32 +: 32])), .WEB2(WEBB | (&BWEBBPad[slice*32 +: 32])),
++        .OEB1(1'b0), .OEB2(1'b0),
++        .CSB1(CEBA | ~BankA), .CSB2(CEBB | ~BankB),
++        .I1(DAPad[slice*32 +: 32]), .I2(DBPad[slice*32 +: 32]),
++        .O1(QABank[bank][slice*32 +: 32]), .O2(QBBank[bank][slice*32 +: 32]));
++    end
++  end
++endmodule
+diff --git a/src/hazard/hazard.sv b/src/hazard/hazard.sv
+index 3f798c2..375354a 100644
+--- a/src/hazard/hazard.sv
++++ b/src/hazard/hazard.sv
+@@ -20,6 +20,7 @@ module hazard (
+   input  logic BPWrongE, CSRWriteFenceM, RetM, TrapM,
+   input  logic BPRedirectD,            // Decode-stage branch prediction redirects fetch
+   input  logic StructuralStallD,
++  input  logic VecUopHoldD,             // vector memory instruction: Decode issues another micro-op
+   input  logic LSUStallM, IFUStallF,
+   input  logic FPUStallD, ExternalStall,
+   input  logic DivBusyE, FDivBusyE,
+@@ -67,7 +68,7 @@ module hazard (
+   //    A trap could be asserted at the start of an IFU/LSU stall, and should flush the memory operation
+   //  A waiting wfi in M (WaitM) stalls the entire pipeline in the same way, so the instruction in W keeps forwarding
+   assign StallFCause = 1'b0;
+-  assign StallDCause = (StructuralStallD | FPUStallD) & ~FlushDCause;
++  assign StallDCause = (StructuralStallD | FPUStallD | VecUopHoldD) & ~FlushDCause;
+   assign StallECause = (DivBusyE | FDivBusyE) & ~FlushECause; // exclusion-tag: hzu-stalle-cause
+   assign StallMCause = 1'b0;
+   // Need to gate IFUStallF when the equivalent FlushFCause = FlushDCause = 1.
+@@ -94,7 +95,7 @@ module hazard (
+ 
+   // Each stage flushes if the previous stage is the last one stalled (for cause) or the system has reason to flush
+   assign FlushD = LatestUnstalledD | FlushDCause | BPRedirectD; // coverage tag: LatestUnstalledD always 0
+-  assign FlushE = LatestUnstalledE | FlushECause;
++  assign FlushE = (LatestUnstalledE & ~VecUopHoldD) | FlushECause; // a held vector instruction still issues micro-ops to Execute
+   assign FlushM = LatestUnstalledM | FlushMCause;
+   assign FlushW = FlushWCause;
+ endmodule
+diff --git a/src/ieu/controller.sv b/src/ieu/controller.sv
+index 960c94a..db30ad8 100644
+--- a/src/ieu/controller.sv
++++ b/src/ieu/controller.sv
+@@ -29,6 +29,10 @@ module controller import cvw::*; #(parameter cvw_t P) (
+   output logic        JumpD,                   // Jump instruction
+   output logic        BranchD,                 // Branch instruction
+   output logic        StructuralStallD,        // Structural stalls detected by controller
++  output logic        BaseStructuralStallD,    // the same without vector register dependences
++  input  logic        VecHazardStallD,         // X3 vector unit: vector register or vl dependence
++  input  logic        VecOpD, VecLoadD, VecStoreD, VecUnitD, // X3 vector instruction in Decode
++  input  logic        VecUopHoldD,             // a vector micro-op that is not the last one: not counted as a valid instruction
+   output logic        LoadStallD,              // Structural stalls for load, sent to performance counters
+   output logic        StoreStallD,             // load after store hazard
+   output logic [4:0]  Rs1D, Rs2D, Rs2E,        // Register sources to read in Decode or Execute stage
+@@ -59,6 +63,8 @@ module controller import cvw::*; #(parameter cvw_t P) (
+   output logic        IFUPrefetchE,            // instruction prefetch
+   output logic        LSUPrefetchM,            // data prefetch
+   output logic [1:0]  ForwardAE, ForwardBE,    // Select signals for forwarding multiplexers
++  output logic [1:0]  ForwardCE,               // Forwarding select for the third source (qmac8 rd)
++  output logic [4:0]  Rs3D,                    // Third source register: rd of qmac8, else 0
+   // Memory stage control signals
+   input  logic        StallM, FlushM,          // Stall, flush Memory stage
+   output logic [1:0]  MemRWE,                  // Mem read/write: MemRWE[1] = 1 for read, MemRWE[0] = 1 for write
+@@ -158,7 +164,7 @@ module controller import cvw::*; #(parameter cvw_t P) (
+   assign Funct7D = InstrD[31:25];
+   assign Rs1D    = InstrD[19:15];
+   assign Rs2D    = InstrD[24:20];
+-  assign RdD     = InstrD[11:7];
++  assign RdD     = (VecOpD | VecLoadD | VecStoreD) ? 5'b0 : InstrD[11:7]; // vector instructions write no integer register
+ 
+   // Funct 7 checking
+   // Be rigorous about detecting illegal instructions if CSRs or bit manipulation or conditional ops are supported
+@@ -272,6 +278,9 @@ module controller import cvw::*; #(parameter cvw_t P) (
+                       ControlsD = `CTRLW'b1_000_00_00_000_0_1_0_0_0_0_0_0_0_00_0_0; // R-type
+                   else if (MFunctD)
+                       ControlsD = `CTRLW'b1_000_00_00_011_0_0_0_0_0_0_0_0_1_00_0_0; // Multiply/Divide
++      7'b0001011: if (P.XQMAC_SUPPORTED & P.XLEN == 64 & Funct7D == 7'b0000000 &
++                      (Funct3D == 3'b000 | Funct3D == 3'b001 | Funct3D == 3'b100 | Funct3D == 3'b101))
++                      ControlsD = `CTRLW'b1_000_00_00_011_0_0_0_0_0_0_0_0_1_00_0_0; // Xqmac qmac8, dot8, rq, rq.a: MDU pipeline
+       7'b0110111:     ControlsD = `CTRLW'b1_100_01_00_000_0_0_0_1_0_0_0_0_0_00_0_0; // lui
+       7'b0111011: if (RWFunctD)
+                       ControlsD = `CTRLW'b1_000_00_00_000_0_1_0_0_1_0_0_0_0_00_0_0; // R-type W instructions for RV64i
+@@ -289,6 +298,11 @@ module controller import cvw::*; #(parameter cvw_t P) (
+                       ControlsD = `CTRLW'b1_000_00_00_010_0_0_0_0_0_1_0_0_0_00_0_0; // csrs
+                   end
+     endcase
++    // X3 vector unit: memory micro-ops use the scalar load/store path without an integer register write;
++    // arithmetic and vsetivli have no scalar effect
++    if (VecLoadD)       ControlsD = `CTRLW'b0_000_01_10_001_0_0_0_0_0_0_0_0_0_00_0_0;
++    else if (VecStoreD) ControlsD = `CTRLW'b0_001_01_01_000_0_0_0_0_0_0_0_0_0_00_0_0;
++    else if (VecOpD)    ControlsD = `CTRLW'b0_000_00_00_000_0_0_0_0_0_0_0_0_0_00_0_0;
+   end
+   /* verilator lint_on CASEINCOMPLETE */
+ 
+@@ -413,16 +427,24 @@ module controller import cvw::*; #(parameter cvw_t P) (
+     end
+   end
+ 
++  // Vector memory micro-ops: unit stride uses ld, strided uses lw / sw
++  logic [2:0] Funct3LsuD;
++  assign Funct3LsuD = VecLoadD ? (VecUnitD ? 3'b011 : 3'b010) : VecStoreD ? 3'b010 : Funct3D;
++
+   // Decode stage pipeline control register
+   flopenrc #(1)  controlregD(clk, reset, FlushD, ~StallD, 1'b1, InstrValidD);
+ 
+   // Execute stage pipeline control register and logic
+   flopenrc #(45) controlregE(clk, reset, FlushE, ~StallE,
+-                             {ALUSelectD, RegWriteD, ResultSrcD, MemRWD, JumpD, BranchD, ALUSrcAD, ALUSrcBD, ALUResultSrcD, CSRReadD, CSRWriteD, PrivilegedD, Funct3D, Funct7D, W64D, BUW64D, SubArithD, MDUD, AtomicD, InvalidateICacheD, FlushDCacheD, FenceD, CMOpD, IFUPrefetchD, LSUPrefetchD, CZeroD, InstrValidD},
++                             {ALUSelectD, RegWriteD, ResultSrcD, MemRWD, JumpD, BranchD, ALUSrcAD, ALUSrcBD, ALUResultSrcD, CSRReadD, CSRWriteD, PrivilegedD, Funct3LsuD, Funct7D, W64D, BUW64D, SubArithD, MDUD, AtomicD, InvalidateICacheD, FlushDCacheD, FenceD, CMOpD, IFUPrefetchD, LSUPrefetchD, CZeroD, InstrValidD & ~VecUopHoldD},
+                              {ALUSelectE, IEURegWriteE, ResultSrcE, MemRWE, JumpE, BranchE, ALUSrcAE, ALUSrcBE, ALUResultSrcE, CSRReadE, CSRWriteE, PrivilegedE, Funct3E, Funct7E, W64E, UW64E, SubArithE, MDUE, AtomicE, InvalidateICacheE, FlushDCacheE, FenceE, CMOpE, IFUPrefetchE, LSUPrefetchE, CZeroE, InstrValidE});
+   flopenrc #(5)  Rs1EReg(clk, reset, FlushE, ~StallE, Rs1D, Rs1E);
+   flopenrc #(5)  Rs2EReg(clk, reset, FlushE, ~StallE, Rs2D, Rs2E);
+   flopenrc #(5)  RdEReg(clk, reset, FlushE, ~StallE, RdD, RdE);
++  // qmac8 reads rd as a third source (rd += dot8(rs1, rs2))
++  logic [4:0] Rs3E;
++  assign Rs3D = (P.XQMAC_SUPPORTED & OpD == 7'b0001011 & Funct3D == 3'b000 & Funct7D == 7'b0) ? RdD : 5'b0;
++  flopenrc #(5)  Rs3EReg(clk, reset, FlushE, ~StallE, Rs3D, Rs3E);
+ 
+   // Branch Logic
+   //  The comparator handles both signed and unsigned branches using BranchSignedE
+@@ -438,7 +460,7 @@ module controller import cvw::*; #(parameter cvw_t P) (
+   assign SCE = (ResultSrcE == RESULTSRC_SC);
+   assign MDUActiveE = (ResultSrcE == RESULTSRC_MDU);
+   assign RegWriteE = IEURegWriteE | FWriteIntE; // IRF register writes could come from IEU or FPU controllers
+-  assign IntDivE = MDUE & Funct3E[2]; // Integer division operation
++  assign IntDivE = MDUE & Funct3E[2] & Funct7E[0]; // Integer division operation (Funct7 = 0000001; Xqmac has Funct7 = 0)
+ 
+   // Memory stage pipeline control register
+   flopenrc #(25) controlregM(clk, reset, FlushM, ~StallM,
+@@ -466,15 +488,21 @@ module controller import cvw::*; #(parameter cvw_t P) (
+     if (Rs2E != 5'b0)
+       if      ((Rs2E == RdM) & RegWriteM) ForwardBE = 2'b10;
+       else if ((Rs2E == RdW) & RegWriteW) ForwardBE = 2'b01;
++
++    ForwardCE = 2'b00;
++    if (Rs3E != 5'b0)
++      if      ((Rs3E == RdM) & RegWriteM) ForwardCE = 2'b10;
++      else if ((Rs3E == RdW) & RegWriteW) ForwardCE = 2'b01;
+   end
+ 
+   // Stall on dependent operations that finish in Mem Stage and can't bypass in time
+   // Structural hazard causes stall if any of these events occur
+-  assign MatchDE = ((Rs1D == RdE) | (Rs2D == RdE)) & (RdE != 5'b0); // Decode-stage instruction source depends on result from execute stage instruction
++  assign MatchDE = ((Rs1D == RdE) | (Rs2D == RdE) | (Rs3D == RdE)) & (RdE != 5'b0); // Decode-stage instruction source depends on result from execute stage instruction
+   assign LoadStallD = (MemReadE | SCE) & MatchDE;
+   assign StoreStallD = MemRWD[1] & MemRWE[0];   // Store or AMO followed by load or AMO
+   assign CSRRdStallD = CSRReadE & MatchDE;
+   assign MDUStallD = MDUE & MatchDE; // Int mult/div is at least two cycle latency, even when coming from the FDIV
+   assign FCvtIntStallD = FCvtIntE & MatchDE; // FPU to Integer transfers have single-cycle latency except fcvt
+-  assign StructuralStallD = LoadStallD | StoreStallD | CSRRdStallD | MDUStallD | FCvtIntStallD;
++  assign BaseStructuralStallD = LoadStallD | StoreStallD | CSRRdStallD | MDUStallD | FCvtIntStallD;
++  assign StructuralStallD = BaseStructuralStallD | VecHazardStallD;
+ endmodule
+diff --git a/src/ieu/datapath.sv b/src/ieu/datapath.sv
+index 35ffc14..95e03fa 100644
+--- a/src/ieu/datapath.sv
++++ b/src/ieu/datapath.sv
+@@ -29,6 +29,8 @@ module datapath import cvw::*; #(parameter cvw_t P) (
+   input  logic [6:0]        Funct7E,                 // Funct7 field of instruction in Execute stage
+   input  logic              StallE, FlushE,          // Stall, flush Execute stage
+   input  logic [1:0]        ForwardAE, ForwardBE,    // Forward ALU operands from later stages
++  input  logic [1:0]        ForwardCE,               // Forward the third source (rd of qmac8)
++  input  logic [4:0]        Rs3D,                    // Third source register (rd of qmac8, else 0)
+   input  logic              W64E, UW64E,             // W64/.uw-type instruction
+   input  logic              SubArithE,               // Subtraction or arithmetic shift
+   input  logic              ALUSrcAE, ALUSrcBE,      // ALU operands
+@@ -44,6 +46,7 @@ module datapath import cvw::*; #(parameter cvw_t P) (
+   output logic [1:0]        FlagsE,                  // Comparison flags ({eq, lt})
+   output logic [P.XLEN-1:0] IEUAdrE,                 // Address computed by ALU
+   output logic [P.XLEN-1:0] ForwardedSrcAE, ForwardedSrcBE, // ALU sources before the mux chooses between them and PCE to put in srcA/B
++  output logic [P.XLEN-1:0] ForwardedSrcCE,          // third source after forwarding (qmac8 accumulator)
+   // Memory stage signals
+   input  logic              StallM, FlushM,          // Stall, flush Memory stage
+   input  logic              FWriteIntM, FCvtIntW,    // FPU writes integer register file, FPU converts float to int
+@@ -60,7 +63,11 @@ module datapath import cvw::*; #(parameter cvw_t P) (
+   input  logic [P.XLEN-1:0] CSRReadValW,             // CSR read result
+   input  logic [P.XLEN-1:0] MDUResultW,              // MDU (Multiply/divide unit) result
+   input  logic [P.XLEN-1:0] FIntDivResultW,          // FPU's integer divide result
+-  input  logic [4:0]        RdW                      // Destination register
++  input  logic [4:0]        RdW,                     // Destination register
++  input  logic              VecMemE,                 // vector memory micro-op: address offset VecOffE instead of the immediate
++  input  logic [P.XLEN-1:0] VecOffE,
++  input  logic              VecStoreE,               // vector store micro-op: data from the vector register file
++  input  logic [P.XLEN-1:0] VecStDataE
+ );
+ 
+   // Decode stage signals
+@@ -83,7 +90,8 @@ module datapath import cvw::*; #(parameter cvw_t P) (
+   logic [P.XLEN-1:0] MulDivResultW;                  // Multiply always comes from MDU.  Divide could come from MDU or FPU (when using fdivsqrt for integer division)
+ 
+   // Decode stage
+-  regfile #(P.XLEN, P.E_SUPPORTED, P.LATCH_BASED_REGISTERFILE) regf(clk, reset, RegWriteW, Rs1D, Rs2D, RdW, ResultW, R1D, R2D);
++  logic [P.XLEN-1:0] R3D, R3E;                       // third source (qmac8 reads rd)
++  regfile #(P.XLEN, P.E_SUPPORTED, P.LATCH_BASED_REGISTERFILE) regf(clk, reset, RegWriteW, Rs1D, Rs2D, RdW, ResultW, R1D, R2D, Rs3D, R3D);
+   extend #(P)        ext(.InstrD(InstrD[31:7]), .ImmSrcD, .ImmExtD);
+ 
+   // Execute stage pipeline register and logic
+@@ -93,9 +101,18 @@ module datapath import cvw::*; #(parameter cvw_t P) (
+ 
+   mux3  #(P.XLEN)  faemux(R1E, ResultW, IFResultM, ForwardAE, ForwardedSrcAE);
+   mux3  #(P.XLEN)  fbemux(R2E, ResultW, IFResultM, ForwardBE, ForwardedSrcBE);
++  if (P.XQMAC_SUPPORTED) begin : src3
++    flopenrc #(P.XLEN) RD3EReg(clk, reset, FlushE, ~StallE, R3D, R3E);
++    mux3  #(P.XLEN)  fcemux(R3E, ResultW, IFResultM, ForwardCE, ForwardedSrcCE);
++  end else begin : nosrc3
++    assign R3E = '0;
++    assign ForwardedSrcCE = '0;
++  end
+   comparator #(P.XLEN) comp(ForwardedSrcAE, ForwardedSrcBE, BranchSignedE, FlagsE);
+   mux2  #(P.XLEN)  srcamux(ForwardedSrcAE, PCE, ALUSrcAE, SrcAE);
+-  mux2  #(P.XLEN)  srcbmux(ForwardedSrcBE, ImmExtE, ALUSrcBE, SrcBE);
++  logic [P.XLEN-1:0] ImmOffE;
++  assign ImmOffE = VecMemE ? VecOffE : ImmExtE;
++  mux2  #(P.XLEN)  srcbmux(ForwardedSrcBE, ImmOffE, ALUSrcBE, SrcBE);
+   alu   #(P)       alu(SrcAE, SrcBE, W64E, UW64E, SubArithE, ALUSelectE, BSelectE, ZBBSelectE, Funct3E, Funct7E, Rs2E, BALUControlE, BMUActiveE, CZeroE, ALUResultE, IEUAdrRawE);
+   // jalr sets the least significant bit of the target address to zero.  jal and branch targets are
+   // always even, so masking on JumpE alone is sufficient and leaves load/store addresses untouched.
+@@ -106,7 +123,7 @@ module datapath import cvw::*; #(parameter cvw_t P) (
+   // Memory stage pipeline register
+   flopenrc #(P.XLEN) SrcAMReg(clk, reset, FlushM, ~StallM, SrcAE, SrcAM);
+   flopenrc #(P.XLEN) IEUResultMReg(clk, reset, FlushM, ~StallM, IEUResultE, IEUResultM);
+-  flopenrc #(P.XLEN) WriteDataMReg(clk, reset, FlushM, ~StallM, ForwardedSrcBE, WriteDataM);
++  flopenrc #(P.XLEN) WriteDataMReg(clk, reset, FlushM, ~StallM, VecStoreE ? VecStDataE : ForwardedSrcBE, WriteDataM);
+ 
+   // Writeback stage pipeline register and logic
+   flopenrc #(P.XLEN) IFResultWReg(clk, reset, FlushW, ~StallW, IFResultM, IFResultW);
+diff --git a/src/ieu/ieu.sv b/src/ieu/ieu.sv
+index 5da8306..575f2a2 100644
+--- a/src/ieu/ieu.sv
++++ b/src/ieu/ieu.sv
+@@ -32,7 +32,9 @@ module ieu import cvw::*; #(parameter cvw_t P) (
+   output logic [P.XLEN-1:0] IEUAdrE,                          // Memory address
+   output logic              IntDivE, W64E,                    // Integer divide, RV64 W-type instruction
+   output logic [2:0]        Funct3E,                          // Funct3 instruction field
++  output logic [6:0]        Funct7E,                          // Funct7 instruction field (MDU: M or Xqmac)
+   output logic [P.XLEN-1:0] ForwardedSrcAE, ForwardedSrcBE,   // ALU src inputs before the mux choosing between them and PCE to put in srcA/B
++  output logic [P.XLEN-1:0] ForwardedSrcCE,                   // third source (qmac8 accumulator rd) after forwarding
+   output logic [4:0]        RdE,                              // Destination register
+   output logic              MDUActiveE,                       // Mul/Div instruction being executed
+   output logic [3:0]        CMOpM,                            // 1: cbo.inval; 2: cbo.clean; 4: cbo.flush; 8: cbo.zero
+@@ -64,6 +66,7 @@ module ieu import cvw::*; #(parameter cvw_t P) (
+   input  logic              StallD, StallE, StallM, StallW,   // Stall signals from hazard unit
+   input  logic              FlushD, FlushE, FlushM, FlushW,   // Flush signals
+   output logic              StructuralStallD,                 // IEU detects structural hazard in Decode stage
++  output logic              VecUopHoldD,                      // vector memory instruction holds Decode for its next micro-op
+   output logic              LoadStallD,                       // Structural stalls for load, sent to performance counters
+   output logic              StoreStallD,                      // load after store hazard
+   output logic              CSRReadM, CSRWriteM, PrivilegedM, // CSR read, CSR write, is privileged instruction
+@@ -84,36 +87,50 @@ module ieu import cvw::*; #(parameter cvw_t P) (
+   logic       SubArithE;                                      // Subtraction or arithmetic shift
+   logic       UW64E;                                          // .uw-type instruction
+ 
+-  logic [6:0] Funct7E;
+ 
+   // Forwarding signals
+   logic [4:0] Rs1D, Rs2D;
+   logic [4:0] Rs2E;                                           // Source registers
+-  logic [1:0] ForwardAE, ForwardBE;                           // Select signals for forwarding multiplexers
++  logic [1:0] ForwardAE, ForwardBE, ForwardCE;
++  logic [4:0] Rs3D;                           // Select signals for forwarding multiplexers
+   logic       RegWriteW;                                      // Register will be written in Writeback stage
+   logic       BranchSignedE;                                  // Branch does signed comparison on operands
+   logic       BMUActiveE;                                     // Bit manipulation instruction being executed
+   logic [1:0] CZeroE;                                         // {czero.nez, czero.eqz} instructions active
++  logic       BaseStructuralStallD, VecHazardStallD;          // X3 vector unit
++  logic       VecOpD, VecLoadD, VecStoreD, VecUnitD, VecMemE, VecStoreE;
++  logic [P.XLEN-1:0] VecOffE, VecStDataE;
+ 
+   controller #(P) c(
+     .clk, .reset, .StallD, .FlushD, .InstrD, .STATUS_FS, .ENVCFG_CBE, .ImmSrcD,
+     .IllegalIEUFPUInstrD, .IllegalBaseInstrD,
+-    .StructuralStallD, .LoadStallD, .StoreStallD, .Rs1D, .Rs2D, .Rs2E,
++    .StructuralStallD, .BaseStructuralStallD, .VecHazardStallD, .VecOpD, .VecLoadD, .VecStoreD, .VecUnitD, .VecUopHoldD,
++    .LoadStallD, .StoreStallD, .Rs1D, .Rs2D, .Rs2E,
+     .StallE, .FlushE, .FlagsE, .FWriteIntE,
+     .PCSrcE, .ALUSrcAE, .ALUSrcBE, .ALUResultSrcE, .ALUSelectE,
+     .Funct3E, .Funct7E, .IntDivE, .W64E, .UW64E, .SubArithE, .BranchD, .BranchE, .JumpD, .JumpE,
+     .BranchSignedE, .BSelectE, .ZBBSelectE, .BALUControlE, .BMUActiveE, .CZeroE, .MDUActiveE,
+-    .FCvtIntE, .ForwardAE, .ForwardBE, .CMOpM, .IFUPrefetchE, .LSUPrefetchM,
++    .FCvtIntE, .ForwardAE, .ForwardBE, .ForwardCE, .Rs3D, .CMOpM, .IFUPrefetchE, .LSUPrefetchM,
+     .StallM, .FlushM, .MemRWE, .MemRWM, .CSRReadM, .CSRWriteM, .PrivilegedM, .AtomicM, .Funct3M,
+     .FlushDCacheM, .InstrValidM, .InstrValidE, .InstrValidD, .FWriteIntM,
+     .StallW, .FlushW, .RegWriteW, .IntDivW, .ResultSrcW, .CSRWriteFenceM, .InvalidateICacheM,
+     .RdW, .RdE, .RdM);
+ 
+   datapath #(P) dp(
+-    .clk, .reset, .ImmSrcD, .InstrD, .Rs1D, .Rs2D, .Rs2E, .StallE, .FlushE, .ForwardAE, .ForwardBE, .W64E, .UW64E, .SubArithE,
++    .clk, .reset, .ImmSrcD, .InstrD, .Rs1D, .Rs2D, .Rs2E, .StallE, .FlushE, .ForwardAE, .ForwardBE, .ForwardCE, .Rs3D, .W64E, .UW64E, .SubArithE,
+     .Funct3E, .Funct7E, .ALUSrcAE, .ALUSrcBE, .ALUResultSrcE, .ALUSelectE, .JumpE, .BranchSignedE,
+-    .PCE, .PCLinkE, .FlagsE, .IEUAdrE, .ForwardedSrcAE, .ForwardedSrcBE, .BSelectE, .ZBBSelectE, .BALUControlE, .BMUActiveE, .CZeroE,
++    .PCE, .PCLinkE, .FlagsE, .IEUAdrE, .ForwardedSrcAE, .ForwardedSrcBE, .ForwardedSrcCE, .BSelectE, .ZBBSelectE, .BALUControlE, .BMUActiveE, .CZeroE,
+     .StallM, .FlushM, .FWriteIntM, .FIntResM, .SrcAM, .WriteDataM, .FCvtIntW,
+     .StallW, .FlushW, .RegWriteW, .IntDivW, .SquashSCW, .ResultSrcW, .ReadDataW, .FCvtIntResW,
+-    .CSRReadValW, .MDUResultW, .FIntDivResultW, .RdW);
++    .CSRReadValW, .MDUResultW, .FIntDivResultW, .RdW, .VecMemE, .VecOffE, .VecStoreE, .VecStDataE);
++
++  if (P.XQV_SUPPORTED & P.XLEN == 64) begin : vec
++    xvec #(P) xv(.clk, .reset, .InstrD, .FlushD, .StallE, .FlushE, .StallM, .FlushM, .StallW, .FlushW,
++      .BaseStructuralStallD, .VecHazardStallD, .VecUopHoldD, .VecOpD, .VecLoadD, .VecStoreD, .VecUnitD,
++      .ForwardedSrcAE, .ForwardedSrcBE, .VecMemE, .VecOffE, .VecStoreE, .VecStDataE, .ReadDataW);
++  end else begin : novec
++    assign {VecHazardStallD, VecUopHoldD, VecOpD, VecLoadD, VecStoreD, VecUnitD, VecMemE, VecStoreE} = '0;
++    assign VecOffE = '0;
++    assign VecStDataE = '0;
++  end
+ endmodule
+diff --git a/src/ieu/regfile.sv b/src/ieu/regfile.sv
+index fda4839..bf02be8 100644
+--- a/src/ieu/regfile.sv
++++ b/src/ieu/regfile.sv
+@@ -21,7 +21,9 @@ module regfile #(parameter XLEN, E_SUPPORTED, LATCH_BASED) (
+   input  logic             we3,                 // Write enable
+   input  logic [4:0]       a1, a2, a3,          // Source registers to read (a1, a2), destination register to write (a3)
+   input  logic [XLEN-1:0]  wd3,                 // Write data for port 3
+-  output logic [XLEN-1:0]  rd1, rd2);           // Read data for ports 1, 2
++  output logic [XLEN-1:0]  rd1, rd2,            // Read data for ports 1, 2
++  input  logic [4:0]       a4,                  // Third read port (Xqmac qmac8 reads rd); tied to 0 when unused
++  output logic [XLEN-1:0]  rd4);
+ 
+   localparam NUMREGS = E_SUPPORTED ? 16 : 32;   // only 16 registers in E mode
+ 
+@@ -57,4 +59,5 @@ module regfile #(parameter XLEN, E_SUPPORTED, LATCH_BASED) (
+ 
+   assign rd1 = (a1 != 0) ? rf[a1] : 0;
+   assign rd2 = (a2 != 0) ? rf[a2] : 0;
++  assign rd4 = (a4 != 0) ? rf[a4] : 0;
+ endmodule
+diff --git a/src/ieu/xvec.sv b/src/ieu/xvec.sv
+new file mode 100644
+index 0000000..b63271c
+--- /dev/null
++++ b/src/ieu/xvec.sv
+@@ -0,0 +1,290 @@
++///////////////////////////////////////////
++// xvec.sv
++//
++// Minimal integer vector unit for the X3 row-vector dot product (vqdot8.vx).
++// VLEN = 256, SEW = 32 for arithmetic (vnclip also narrows to 16 and 8 bits), LMUL = 1, tail and
++// mask agnostic, unmasked. It implements the RVV subset that the X3 FC and BMM tile kernels use:
++//   vsetivli; vle32.v, vl2re32.v, vlse32.v (loads); vsse32.v (store);
++//   vadd.vv/.vx, vrsub.vx, vmv.v.v, vsra.vi, vsmul.vv/.vx, vssra.vv/.vx (vxrm = rnu), vnclip.wi;
++//   vqdot8.vx (custom-2, funct3 001): vd[i] += sum_t s8(rs1.b[t]) * s8(vs2.e64[i].b[t]), vs2 a group of 2.
++// Vector memory instructions are cracked in Decode into 64-bit (unit stride) or 32-bit (strided)
++// micro-ops that use the scalar LSU; their data is written into the vector register file in
++// Writeback. Arithmetic is done in Execute and written in Writeback; reads in Execute see the
++// Writeback write (write-through). Decode stalls on a vector register read-after-write with an
++// instruction in Execute or Memory. vl and vtype are updated in Execute (no traps in vector code).
++// Not implemented: masks, LMUL > 1 except the vqdot8/vl2re32 group, vstart, vxsat, fault-only-first.
++///////////////////////////////////////////
++
++module xvec import cvw::*; #(parameter cvw_t P) (
++  input  logic              clk, reset,
++  input  logic [31:0]       InstrD,
++  input  logic              FlushD,
++  input  logic              StallE, FlushE, StallM, FlushM, StallW, FlushW,
++  input  logic              BaseStructuralStallD,  // Decode stalls found by the scalar controller
++  output logic              VecHazardStallD,       // vector register or vl dependence
++  output logic              VecUopHoldD,           // hold Decode: more micro-ops of this instruction follow
++  output logic              VecOpD,                // vector arithmetic or vsetivli (no scalar effect)
++  output logic              VecLoadD, VecStoreD,   // vector memory instruction (micro-op is a scalar load / store)
++  output logic              VecUnitD,              // unit-stride load: 64-bit micro-ops
++  input  logic [P.XLEN-1:0] ForwardedSrcAE,        // rs1 (scalar operand)
++  input  logic [P.XLEN-1:0] ForwardedSrcBE,        // rs2 (stride)
++  output logic              VecMemE,               // micro-op in Execute: replace the immediate with VecOffE
++  output logic [P.XLEN-1:0] VecOffE,
++  output logic              VecStoreE,             // store micro-op: store data is VecStDataE
++  output logic [P.XLEN-1:0] VecStDataE,
++  input  logic [P.XLEN-1:0] ReadDataW
++);
++
++  localparam VLEN = 256;
++  // operations
++  localparam [3:0] V_NONE = 4'd0, V_SET = 4'd1, V_ADD = 4'd2, V_RSUB = 4'd3, V_MV = 4'd4, V_SRA = 4'd5,
++                   V_SMUL = 4'd6, V_SSRA = 4'd7, V_NCLIP = 4'd8, V_QDOT8 = 4'd9,
++                   V_LE = 4'd10, V_L2RE = 4'd11, V_LSE = 4'd12, V_SSE = 4'd13;
++
++  logic [VLEN-1:0] vrf [31:0];
++  logic [3:0]      vl;                                  // 0..8
++  logic [2:0]      vsew;                                // 2: e32, 1: e16, 0: e8
++
++  ///////////////////////////////////////////
++  // Decode
++  ///////////////////////////////////////////
++  logic [6:0] op;  logic [2:0] f3;  logic [5:0] f6;  logic [4:0] vd, vs1, vs2;
++  logic [3:0] OpcD;
++  logic [1:0] B2D;                                      // second operand: 0 vs1, 1 rs1, 2 imm5
++  assign op = InstrD[6:0]; assign f3 = InstrD[14:12]; assign f6 = InstrD[31:26];
++  assign vd = InstrD[11:7]; assign vs1 = InstrD[19:15]; assign vs2 = InstrD[24:20];
++
++  always_comb begin
++    OpcD = V_NONE; B2D = 2'd0;
++    if (op == 7'b1010111) begin                         // OP-V
++      if (f3 == 3'b111) begin
++        if (InstrD[31:30] == 2'b11) OpcD = V_SET;      // vsetivli
++      end else if (InstrD[25]) begin                   // unmasked only
++        B2D = (f3 == 3'b100) ? 2'd1 : (f3 == 3'b011) ? 2'd2 : 2'd0;
++        case ({f6, f3})
++          {6'b000000, 3'b000}, {6'b000000, 3'b100}: OpcD = V_ADD;
++          {6'b000011, 3'b100}:                      OpcD = V_RSUB;
++          {6'b010111, 3'b000}:                      OpcD = V_MV;
++          {6'b101001, 3'b011}:                      OpcD = V_SRA;
++          {6'b100111, 3'b000}, {6'b100111, 3'b100}: OpcD = V_SMUL;
++          {6'b101011, 3'b000}, {6'b101011, 3'b100}: OpcD = V_SSRA;
++          {6'b101111, 3'b011}:                      OpcD = V_NCLIP;
++          default:                                  OpcD = V_NONE;
++        endcase
++      end
++    end else if (op == 7'b1011011 & f3 == 3'b001 & InstrD[31:25] == 7'b0)
++      OpcD = V_QDOT8;                                   // custom-2 vqdot8.vx
++    else if (op == 7'b0000111 & f3 == 3'b110) begin    // vector load, 32-bit elements
++      if (InstrD[27:26] == 2'b00 & InstrD[31:28] == 4'b0000 & vs2 == 5'b00000) OpcD = V_LE;
++      else if (InstrD[27:26] == 2'b00 & InstrD[31:28] == 4'b0010 & vs2 == 5'b01000) OpcD = V_L2RE;
++      else if (InstrD[27:26] == 2'b10 & InstrD[31:28] == 4'b0000) OpcD = V_LSE;
++    end else if (op == 7'b0100111 & f3 == 3'b110 & InstrD[27:26] == 2'b10 & InstrD[31:28] == 4'b0000)
++      OpcD = V_SSE;                                     // vsse32.v
++  end
++
++  assign VecLoadD  = (OpcD == V_LE) | (OpcD == V_L2RE) | (OpcD == V_LSE);
++  assign VecStoreD = (OpcD == V_SSE);
++  assign VecUnitD  = (OpcD == V_LE) | (OpcD == V_L2RE);
++  assign VecOpD    = (OpcD != V_NONE) & ~VecLoadD & ~VecStoreD;
++
++  // registers read and written, as 32-bit masks
++  function automatic logic [31:0] rmask(input logic [4:0] r, input logic two);
++    rmask = (32'b1 << r) | (two ? (32'b1 << (r + 5'd1)) : 32'b0);
++  endfunction
++  logic [31:0] ReadMaskD, WriteMaskD, WriteMaskE, WriteMaskM;
++  always_comb begin
++    ReadMaskD = '0; WriteMaskD = '0;
++    case (OpcD)
++      V_ADD, V_RSUB, V_SRA, V_SMUL, V_SSRA: begin
++        ReadMaskD = rmask(vs2, 1'b0) | ((B2D == 2'd0) ? rmask(vs1, 1'b0) : 32'b0); WriteMaskD = rmask(vd, 1'b0); end
++      V_MV:    begin ReadMaskD = rmask(vs1, 1'b0); WriteMaskD = rmask(vd, 1'b0); end
++      V_NCLIP: begin ReadMaskD = rmask(vs2, 1'b0) | rmask(vd, 1'b0); WriteMaskD = rmask(vd, 1'b0); end
++      V_QDOT8: begin ReadMaskD = rmask(vs2, 1'b1) | rmask(vd, 1'b0); WriteMaskD = rmask(vd, 1'b0); end
++      V_LE, V_LSE: WriteMaskD = rmask(vd, 1'b0);
++      V_L2RE:  WriteMaskD = rmask(vd, 1'b1);
++      V_SSE:   ReadMaskD = rmask(vd, 1'b0);
++      default: ;
++    endcase
++  end
++
++  // micro-op sequencing in Decode
++  logic [2:0] UopD, UopE;
++  logic [3:0] NUopD;
++  logic       LastUopD, VecMemD, VecSetE;
++  assign VecMemD = VecLoadD | VecStoreD;
++  always_comb
++    case (OpcD)
++      V_LE:    NUopD = (vl + 4'd1) >> 1;               // two 32-bit elements per 64-bit load
++      V_L2RE:  NUopD = 4'd8;                           // whole group of 2 registers
++      default: NUopD = vl;                             // strided: one element per micro-op
++    endcase
++  assign LastUopD = ({1'b0, UopD} + 4'd1 >= NUopD);
++  assign VecHazardStallD = (|(ReadMaskD & (WriteMaskE | WriteMaskM))) | (VecMemD & VecSetE);
++  assign VecUopHoldD = VecMemD & ~LastUopD & ~(BaseStructuralStallD | VecHazardStallD);
++
++  always_ff @(posedge clk)
++    if (reset | FlushD) UopD <= '0;
++    else if (VecMemD & ~StallE & ~(BaseStructuralStallD | VecHazardStallD))
++      UopD <= LastUopD ? 3'd0 : UopD + 3'd1;
++
++  ///////////////////////////////////////////
++  // Execute
++  ///////////////////////////////////////////
++  logic [3:0] OpcE;
++  logic [1:0] B2E;
++  logic [4:0] VdE, Vs1E, Vs2E;
++  logic [9:0] ZimmE;
++  flopenrc #(4+2+5+5+5+3+10+32) VecERegs(clk, reset, FlushE, ~StallE,
++    {OpcD, B2D, vd, vs1, vs2, UopD, InstrD[29:20], WriteMaskD},
++    {OpcE, B2E, VdE, Vs1E, Vs2E, UopE, ZimmE, WriteMaskE});
++  assign VecSetE = (OpcE == V_SET);
++
++  // vl and vtype
++  always_ff @(posedge clk)
++    if (reset) begin vl <= 4'd8; vsew <= 3'd2; end
++    else if (VecSetE & ~StallE) begin
++      vl   <= (Vs1E > 5'd8) ? 4'd8 : Vs1E[3:0];        // uimm in the rs1 field; VLMAX = 8 in every vtype used
++      vsew <= ZimmE[5:3];
++    end
++
++  // register file reads with Writeback write-through
++  // The write-through hit bits are computed one cycle early and held in flops: the register that Writeback
++  // will write in the next cycle is compared with the registers that Execute will read in the next cycle.
++  // So the operand muxes only see a flop output, and the index compare and the late stalls stay off the
++  // operand path. The stalls only select between four compares that are ready earlier.
++  logic            VWeW, VWvW;
++  logic [4:0]      VWaW;
++  logic [VLEN-1:0] VWdW;
++  logic [3:0]      OpcW;
++  logic [4:0]      VdW;
++  logic [2:0]      UopW;
++  logic [3:0]      OpcM;
++  logic [4:0]      VdM;
++  logic [2:0]      UopM;
++  function automatic logic wvalid(input logic [3:0] opc);
++    wvalid = (opc != V_NONE) & (opc != V_SET) & (opc != V_SSE);
++  endfunction
++  function automatic logic [4:0] waddr(input logic [3:0] opc, input logic [4:0] d, input logic [2:0] u);
++    waddr = (opc == V_L2RE) ? d + {4'b0, u[2]} : d;
++  endfunction
++  logic [4:0]  WaM, WaW;
++  logic [19:0] RdIdxD, RdIdxE;                          // read indices {vs2, vs2+1, vs1, vd}
++  logic [3:0]  HitMD, HitME, HitWD, HitWE, HitNext, Hit;
++  assign WaM = waddr(OpcM, VdM, UopM);
++  assign WaW = waddr(OpcW, VdW, UopW);
++  assign RdIdxD = {vs2, vs2 + 5'd1, vs1, vd};
++  assign RdIdxE = {Vs2E, Vs2E + 5'd1, Vs1E, VdE};
++  for (genvar k = 0; k < 4; k++) begin : hit
++    assign HitMD[k] = wvalid(OpcM) & (WaM == RdIdxD[5*k +: 5]);
++    assign HitME[k] = wvalid(OpcM) & (WaM == RdIdxE[5*k +: 5]);
++    assign HitWD[k] = wvalid(OpcW) & (WaW == RdIdxD[5*k +: 5]);
++    assign HitWE[k] = wvalid(OpcW) & (WaW == RdIdxE[5*k +: 5]);
++  end
++  // next Writeback: held when StallW, cleared when FlushW, else from Memory; next Execute: held when StallE
++  assign HitNext = StallW ? (StallE ? HitWE : HitWD) : FlushW ? 4'b0 : (StallE ? HitME : HitMD);
++  flopr #(4) HitReg(clk, reset, HitNext, Hit);
++
++  logic [VLEN-1:0] VA, VB, VDst, VG1, ResE;
++  assign VA   = Hit[3] ? VWdW : vrf[Vs2E];
++  assign VG1  = Hit[2] ? VWdW : vrf[Vs2E + 5'd1];
++  assign VB   = Hit[1] ? VWdW : vrf[Vs1E];
++  assign VDst = Hit[0] ? VWdW : vrf[VdE];
++
++  // memory micro-ops
++  assign VecMemE    = (OpcE == V_LE) | (OpcE == V_L2RE) | (OpcE == V_LSE) | (OpcE == V_SSE);
++  assign VecStoreE  = (OpcE == V_SSE);
++  assign VecOffE    = ((OpcE == V_LSE) | (OpcE == V_SSE)) ? ForwardedSrcBE * {{(P.XLEN-3){1'b0}}, UopE}
++                                                          : {{(P.XLEN-6){1'b0}}, UopE, 3'b000};
++  assign VecStDataE = {{(P.XLEN-32){1'b0}}, VDst[32*UopE +: 32]};
++
++  // arithmetic, 8 lanes of 32 bits
++  logic [511:0] Grp;
++  assign Grp = {VG1, VA};
++  genvar i, t;
++  for (i = 0; i < 8; i++) begin : lane
++    logic signed [31:0] a, b, r, sra, ssra;
++    logic signed [63:0] prod;                           // a * b + 2^30, the rounding term merged into the product
++    logic [4:0]         sh;
++    logic signed [15:0] p [7:0];
++    logic signed [31:0] dot;
++    assign a  = VA[32*i +: 32];
++    assign b  = (B2E == 2'd0) ? VB[32*i +: 32] : (B2E == 2'd1) ? ForwardedSrcAE[31:0] : {{27{Vs1E[4]}}, Vs1E};
++    assign sh = b[4:0];
++    assign prod = a * b + 64'sd1073741824;
++    assign sra  = a >>> sh;
++    assign ssra = sra + ((sh != 0) ? {31'b0, a[sh - 5'd1]} : 32'sd0);   // rnu: round half up
++    for (t = 0; t < 8; t++) begin : prods
++      assign p[t] = $signed(ForwardedSrcAE[8*t +: 8]) * $signed(Grp[64*i + 8*t +: 8]);
++    end
++    always_comb begin
++      dot = VDst[32*i +: 32];
++      for (int k = 0; k < 8; k++) dot = dot + {{16{p[k][15]}}, p[k]};
++    end
++    always_comb
++      case (OpcE)
++        V_ADD:   r = a + b;
++        V_RSUB:  r = b - a;
++        V_MV:    r = VB[32*i +: 32];
++        V_SRA:   r = sra;
++        V_SMUL:  r = ((a == 32'sh80000000) & (b == 32'sh80000000)) ? 32'sh7fffffff
++                     : prod[62:31];                                     // (a*b + 2^30) >> 31
++        V_SSRA:  r = ssra;
++        V_QDOT8: r = dot;
++        default: r = '0;
++      endcase
++    assign ResE[32*i +: 32] = r;
++  end
++
++  // vnclip.wi: narrow 2*SEW -> SEW with rnu rounding and signed saturation (SEW 16 or 8)
++  logic [VLEN-1:0] NclipE;
++  logic [4:0]      NSh;
++  assign NSh = Vs1E;
++  logic [127:0] N16;                                    // e32 -> e16 results
++  logic [63:0]  N8;                                     // e16 -> e8 results
++  for (i = 0; i < 8; i++) begin : nclip
++    logic signed [31:0] x32, y32;
++    logic signed [15:0] x16, y16;
++    assign x32 = VA[32*i +: 32];
++    assign y32 = (x32 >>> NSh) + ((NSh != 0) ? {31'b0, x32[NSh - 5'd1]} : 32'sd0);
++    assign N16[16*i +: 16] = (y32 > 32'sd32767) ? 16'h7fff : (y32 < -32'sd32768) ? 16'h8000 : y32[15:0];
++    assign x16 = VA[16*i +: 16];
++    assign y16 = (x16 >>> NSh[3:0]) + ((NSh[3:0] != 0) ? {15'b0, x16[NSh[3:0] - 4'd1]} : 16'sd0);
++    assign N8[8*i +: 8] = (y16 > 16'sd127) ? 8'h7f : (y16 < -16'sd128) ? 8'h80 : y16[7:0];
++  end
++  // tail agnostic: the bits above the result keep the old vd value
++  assign NclipE = (vsew == 3'd1) ? {VDst[VLEN-1:128], N16} : {VDst[VLEN-1:64], N8};
++
++  ///////////////////////////////////////////
++  // Memory and Writeback
++  ///////////////////////////////////////////
++  logic [VLEN-1:0] ResM, ResW;
++  flopenrc #(4+5+3+32) VecMRegs(clk, reset, FlushM, ~StallM, {OpcE, VdE, UopE, WriteMaskE}, {OpcM, VdM, UopM, WriteMaskM});
++  flopenrc #(VLEN) VecResMReg(clk, reset, FlushM, ~StallM, (OpcE == V_NCLIP) ? NclipE : ResE, ResM);
++  flopenrc #(4+5+3) VecWRegs(clk, reset, FlushW, ~StallW, {OpcM, VdM, UopM}, {OpcW, VdW, UopW});
++  flopenrc #(VLEN) VecResWReg(clk, reset, FlushW, ~StallW, ResM, ResW);
++
++  // write port: arithmetic result, or one load micro-op merged into the old register value
++  logic [VLEN-1:0] OldW;
++  always_comb begin
++    VWvW = wvalid(OpcW);
++    VWeW = ~StallW & VWvW;
++    VWaW = WaW;
++    OldW = vrf[VdW];
++    VWdW = ResW;
++    case (OpcW)
++      V_LE: begin
++        VWdW = OldW; VWdW[64*UopW[1:0] +: 64] = ReadDataW;
++      end
++      V_L2RE: begin
++        OldW = vrf[WaW];
++        VWdW = OldW; VWdW[64*UopW[1:0] +: 64] = ReadDataW;
++      end
++      V_LSE: begin
++        VWdW = OldW; VWdW[32*UopW +: 32] = ReadDataW[31:0];
++      end
++      default: ;
++    endcase
++  end
++  always_ff @(posedge clk)
++    if (VWeW) vrf[VWaW] <= VWdW;
++endmodule
+diff --git a/src/mdu/mdu.sv b/src/mdu/mdu.sv
+index a7d920c..f7c3c00 100644
+--- a/src/mdu/mdu.sv
++++ b/src/mdu/mdu.sv
+@@ -21,7 +21,9 @@ module mdu import cvw::*; #(parameter cvw_t P) (
+   input  logic              StallM, StallW,
+   input  logic              FlushE, FlushM, FlushW,
+   input  logic [P.XLEN-1:0] ForwardedSrcAE, ForwardedSrcBE, // inputs A and B from IEU forwarding mux output
++  input  logic [P.XLEN-1:0] ForwardedSrcCE,                 // third source: qmac8 accumulator (rd)
+   input  logic [2:0]        Funct3E, Funct3M,               // type of MDU operation
++  input  logic [6:0]        Funct7E,                        // 0000001: M extension; 0000000: Xqmac (custom-0)
+   input  logic              IntDivE, W64E,                  // Integer division/remainder, and W-type instructions
+   input  logic              MDUActiveE,                     // Mul/Div instruction being executed
+   output logic [P.XLEN-1:0] MDUResultW,                     // multiply/divide result
+@@ -33,10 +35,21 @@ module mdu import cvw::*; #(parameter cvw_t P) (
+   logic [P.XLEN-1:0]        PrelimResultM;                  // selected result before W truncation
+   logic [P.XLEN-1:0]        MDUResultM;                     // result after W truncation
+   logic                     W64M;                           // W-type instruction
++  logic [P.XLEN-1:0]        XqmacResultM;                   // Xqmac result
++  logic                     XqmacM;                         // Xqmac instruction in the Memory stage
+ 
+   // Multiplier
+   mul #(P.XLEN) mul(.clk, .reset, .StallM, .FlushM, .ForwardedSrcAE, .ForwardedSrcBE, .Funct3E, .ProdM);
+ 
++  // Xqmac: dot8, rq, rq.a (same Execute -> Memory latency as mul)
++  if (P.XQMAC_SUPPORTED & P.XLEN == 64) begin : xq
++    xqmac xqmac(.clk, .reset, .StallM, .FlushM, .ForwardedSrcAE, .ForwardedSrcBE, .ForwardedSrcCE, .Funct3E, .XqmacResultM);
++    flopenrc #(1) XqmacMReg(clk, reset, FlushM, ~StallM, MDUActiveE & ~Funct7E[0], XqmacM);
++  end else begin : noxq
++    assign XqmacResultM = '0;
++    assign XqmacM = 1'b0;
++  end
++
+   // Divider
+   // Start a divide when a new division instruction is received and the divider isn't already busy or finishing
+   // When IDIV_ON_FPU is set, use the FPU divider instead
+@@ -67,7 +80,7 @@ module mdu import cvw::*; #(parameter cvw_t P) (
+   // Handle sign extension for W-type instructions
+   flopenrc #(1) W64MReg(clk, reset, FlushM, ~StallM, W64E, W64M);
+   if (P.XLEN == 64) begin : resmux // RV64 has W-type instructions
+-    assign MDUResultM = W64M ? {{32{PrelimResultM[31]}}, PrelimResultM[31:0]} : PrelimResultM;
++    assign MDUResultM = XqmacM ? XqmacResultM : W64M ? {{32{PrelimResultM[31]}}, PrelimResultM[31:0]} : PrelimResultM;
+   end else begin : resmux // RV32 has no W-type instructions
+     assign MDUResultM = PrelimResultM;
+   end
+diff --git a/src/mdu/xqmac.sv b/src/mdu/xqmac.sv
+new file mode 100644
+index 0000000..7211fe7
+--- /dev/null
++++ b/src/mdu/xqmac.sv
+@@ -0,0 +1,101 @@
++///////////////////////////////////////////
++// xqmac.sv
++//
++// Purpose: Xqmac custom-0 instructions in the MDU pipeline (Execute -> Memory stage).
++//   qmac8 rd, rs1, rs2  funct3 000  rd = sext32(rd[31:0] + sum_{i<8} s8(rs1.b[i]) * s8(rs2.b[i])); rd is a third source
++//   dot8 rd, rs1, rs2   funct3 001  rd = sext32(sum_{i<8} s8(rs1.b[i]) * s8(rs2.b[i]))
++//   rq   rd, rs1, rs2   funct3 100  requantize rs1[31:0] with the parameter word in rs2, ties toward +inf
++//   rq.a rd, rs1, rs2   funct3 101  same, ties away from zero (gemmlowp RoundingDivideByPOT)
++// rs2 of rq / rq.a: [31:0] M0 (Q31), [37:32] signed shift (> 0 = left), [47:40] int8 zero point.
++// Execute stage: the byte products, or the 32 x 32 product of rq. Memory stage: the adder tree,
++// or rounding, shift, zero point and saturation. The result has the latency of mul.
++////////////////////////////////////////////////////////////////////////////////////////////////
++
++module xqmac (
++  input  logic        clk, reset,
++  input  logic        StallM, FlushM,
++  input  logic [63:0] ForwardedSrcAE, ForwardedSrcBE, // rs1, rs2 after the forwarding muxes
++  input  logic [63:0] ForwardedSrcCE,                 // rd (qmac8 accumulator) after the forwarding mux
++  input  logic [2:0]  Funct3E,
++  output logic [63:0] XqmacResultM
++);
++
++  //////////////////////////////
++  // Execute stage
++  //////////////////////////////
++  logic signed [15:0] ProdE [7:0];                     // dot8 byte products
++  logic [127:0]       ProdVecE, ProdVecM;
++  logic signed [31:0] AccE, M0E;                       // rq: accumulator after the left shift, M0
++  logic [5:0]         ShE;                             // rq: shift field (signed)
++  logic [4:0]         LeftE;                           // rq: left shift, 0..31
++  logic [5:0]         RightE, RightM;                  // rq: right shift, 0..32
++  logic signed [63:0] AbE, AbM;                        // rq: (acc << left) * M0
++  logic               SatE, SatM;                      // rq: srdhm saturation case
++  logic [7:0]         ZpE, ZpM;
++  logic [2:0]         Funct3M;
++
++  genvar i;
++  for (i = 0; i < 8; i++) begin : bytes
++    assign ProdE[i] = $signed(ForwardedSrcAE[8*i+7:8*i]) * $signed(ForwardedSrcBE[8*i+7:8*i]);
++    assign ProdVecE[16*i+15:16*i] = ProdE[i];
++  end
++
++  assign ShE    = ForwardedSrcBE[37:32];
++  assign LeftE  = ShE[5] ? 5'd0 : ShE[4:0];            // shift > 0: left
++  assign RightE = ShE[5] ? (~ShE + 6'd1) : 6'd0;       // shift <= 0: right by -shift
++  assign AccE   = ForwardedSrcAE[31:0] << LeftE;
++  assign M0E    = ForwardedSrcBE[31:0];
++  assign AbE    = AccE * M0E;
++  assign SatE   = (AccE == 32'sh80000000) & (M0E == 32'sh80000000);
++  assign ZpE    = ForwardedSrcBE[47:40];
++
++  //////////////////////////////
++  // Execute -> Memory registers
++  //////////////////////////////
++  logic [31:0]        AccInE, AccInM;                  // qmac8: rd[31:0]; 0 for dot8
++  assign AccInE = (Funct3E == 3'b000) ? ForwardedSrcCE[31:0] : 32'b0;
++  flopenrc #(128) ProdReg(clk, reset, FlushM, ~StallM, ProdVecE, ProdVecM);
++  flopenrc #(32)  AccInReg(clk, reset, FlushM, ~StallM, AccInE, AccInM);
++  flopenrc #(64)  AbReg(clk, reset, FlushM, ~StallM, AbE, AbM);
++  flopenrc #(18)  RqReg(clk, reset, FlushM, ~StallM, {RightE, SatE, ZpE, Funct3E}, {RightM, SatM, ZpM, Funct3M});
++
++  //////////////////////////////
++  // Memory stage
++  //////////////////////////////
++  // dot8: adder tree of the 8 products
++  logic signed [31:0] DotM;
++  always_comb begin
++    DotM = AccInM;                                     // qmac8 accumulates into rd[31:0], wraps at 2^32
++    for (int j = 0; j < 8; j++) DotM = DotM + {{16{ProdVecM[16*j+15]}}, ProdVecM[16*j +: 16]};
++  end
++
++  // rq: srdhm = round(ab / 2^31), exact halves toward +inf for both signs (gemmlowp nudge)
++  logic signed [63:0] NudgedM, QuotM;
++  logic signed [31:0] SrdhmM;
++  assign NudgedM = AbM + (AbM[63] ? -64'sd1073741823 : 64'sd1073741824);   // 1 - 2^30 or 2^30
++  // C division truncates toward zero: add 2^31 - 1 before the arithmetic shift when negative
++  assign QuotM   = (NudgedM + (NudgedM[63] ? 64'sh000000007FFFFFFF : 64'sh0)) >>> 31;
++  assign SrdhmM  = SatM ? 32'sh7FFFFFFF : QuotM[31:0];
++
++  // rounding right shift by 0..32 (40-bit intermediates: no overflow for any input)
++  logic signed [39:0] V, Shifted, Rounded, WithZp;
++  logic [39:0]        Mask, Rem, Thresh;
++  assign V       = {{8{SrdhmM[31]}}, SrdhmM};
++  assign Shifted = V >>> RightM;
++  assign Mask    = (40'd1 << RightM) - 40'd1;
++  assign Rem     = V & Mask;
++  assign Thresh  = (Mask >> 1) + {39'd0, (Funct3M[0] & V[39])};   // ties away: +1 when negative
++  always_comb
++    if (RightM == 0)       Rounded = V;
++    else if (Funct3M[0])   Rounded = Shifted + {39'd0, (Rem > Thresh)};             // rq.a
++    else                   Rounded = (V + (40'sd1 <<< (RightM - 6'd1))) >>> RightM;  // rq: ties toward +inf
++  assign WithZp = Rounded + {{32{ZpM[7]}}, ZpM};
++
++  logic [7:0] SatOutM;
++  always_comb
++    if (WithZp < -40'sd128)     SatOutM = 8'h80;
++    else if (WithZp > 40'sd127) SatOutM = 8'h7F;
++    else                        SatOutM = WithZp[7:0];
++
++  assign XqmacResultM = Funct3M[2] ? {{56{SatOutM[7]}}, SatOutM} : {{32{DotM[31]}}, DotM};
++endmodule
+diff --git a/src/wally/wallypipelinedcore.sv b/src/wally/wallypipelinedcore.sv
+index 3c85da8..ac17872 100644
+--- a/src/wally/wallypipelinedcore.sv
++++ b/src/wally/wallypipelinedcore.sv
+@@ -45,9 +45,10 @@ module wallypipelinedcore import cvw::*; #(parameter cvw_t P) (
+   logic                          IntDivE, W64E;
+   logic                          CSRReadM, CSRWriteM, PrivilegedM;
+   logic [1:0]                    AtomicM;
+-  logic [P.XLEN-1:0]             ForwardedSrcAE, ForwardedSrcBE;
++  logic [P.XLEN-1:0]             ForwardedSrcAE, ForwardedSrcBE, ForwardedSrcCE;
+   logic [P.XLEN-1:0]             SrcAM;
+   logic [2:0]                    Funct3E;
++  logic [6:0]                    Funct7E;
+   logic [31:0]                   InstrD;
+   logic [31:0]                   InstrM, InstrOrigM;
+   logic [P.XLEN-1:0]             PCSpillF, PCE, PCLinkE;
+@@ -67,6 +68,7 @@ module wallypipelinedcore import cvw::*; #(parameter cvw_t P) (
+   logic                          CSRWriteFenceM;
+   logic                          DivBusyE;
+   logic                          StructuralStallD;
++  logic                          VecUopHoldD;
+   logic                          LoadStallD;
+   logic                          StoreStallD;
+   logic                          SquashSCW;
+@@ -191,7 +193,7 @@ module wallypipelinedcore import cvw::*; #(parameter cvw_t P) (
+     .InstrD, .STATUS_FS, .ENVCFG_CBE, .IllegalIEUFPUInstrD, .IllegalBaseInstrD,
+     // Execute Stage interface
+     .PCE, .PCLinkE, .FWriteIntE, .FCvtIntE, .IEUAdrE, .IntDivE, .W64E,
+-    .Funct3E, .ForwardedSrcAE, .ForwardedSrcBE, .MDUActiveE, .CMOpM, .IFUPrefetchE, .LSUPrefetchM,
++    .Funct3E, .Funct7E, .ForwardedSrcAE, .ForwardedSrcBE, .ForwardedSrcCE, .MDUActiveE, .CMOpM, .IFUPrefetchE, .LSUPrefetchM,
+     // Memory stage interface
+     .SquashSCW,  // from LSU
+     .MemRWE,     // read/write control goes to LSU
+@@ -207,7 +209,7 @@ module wallypipelinedcore import cvw::*; #(parameter cvw_t P) (
+     .InstrValidM, .InstrValidE, .InstrValidD, .FCvtIntResW, .FCvtIntW,
+     // hazards
+     .StallD, .StallE, .StallM, .StallW, .FlushD, .FlushE, .FlushM, .FlushW,
+-    .StructuralStallD, .LoadStallD, .StoreStallD, .PCSrcE,
++    .StructuralStallD, .VecUopHoldD, .LoadStallD, .StoreStallD, .PCSrcE,
+     .CSRReadM, .CSRWriteM, .PrivilegedM, .CSRWriteFenceM, .InvalidateICacheM);
+ 
+   lsu #(P) lsu(
+@@ -266,7 +268,7 @@ module wallypipelinedcore import cvw::*; #(parameter cvw_t P) (
+   // global stall and flush control
+   hazard hzu(
+     .BPWrongE, .BPRedirectD, .CSRWriteFenceM, .RetM, .TrapM,
+-    .StructuralStallD,
++    .StructuralStallD, .VecUopHoldD,
+     .LSUStallM, .IFUStallF,
+     .FPUStallD, .ExternalStall,
+     .DivBusyE, .FDivBusyE,
+@@ -310,8 +312,8 @@ module wallypipelinedcore import cvw::*; #(parameter cvw_t P) (
+   // multiply/divide unit
+   if (P.ZMMUL_SUPPORTED) begin : mdu
+     mdu #(P) mdu(.clk, .reset, .StallM, .StallW, .FlushE, .FlushM, .FlushW,
+-      .ForwardedSrcAE, .ForwardedSrcBE,
+-      .Funct3E, .Funct3M, .IntDivE, .W64E, .MDUActiveE,
++      .ForwardedSrcAE, .ForwardedSrcBE, .ForwardedSrcCE,
++      .Funct3E, .Funct3M, .Funct7E, .IntDivE, .W64E, .MDUActiveE,
+       .MDUResultW, .DivBusyE);
+   end else begin // no M instructions supported
+     assign MDUResultW = '0;
+diff --git a/synthDC/.synopsys_dc.setup b/synthDC/.synopsys_dc.setup
+index 2f96421..fdd3403 100644
+--- a/synthDC/.synopsys_dc.setup
++++ b/synthDC/.synopsys_dc.setup
+@@ -18,6 +18,27 @@ if {$tech == "sky130"} {
+ } elseif {$tech == "sky90"} {
+     set s9lib $timing_lib/sky90/sky90_sc/V1.7.4/lib
+     lappend search_path $s9lib
++} elseif {$tech == "saed32"} {
++    # SAED32 EDK standard cells (RVT, typical corner); SAED32_DB is the db_nldm directory,
++    # e.g. .../SAED32_EDK/lib/stdcell_rvt/db_nldm
++    set s32lib $::env(SAED32_DB)
++    lappend search_path $s32lib
++} elseif {$tech == "saed32psyn"} {
++    # SAED32 EDK, topographical mode (virtual placement, TLU+ wire parasitics instead of a wire load model).
++    # SAED32 is the EDK root, e.g. /usr/cadtool/ee6455/SAED32_EDK; the paths are those of the EE Workstation copy.
++    set s32root $::env(SAED32)
++    set s32lib $s32root/lib/stdcell_rvt/db_nldm
++    lappend search_path $s32lib
++    set s32sram $s32root/lib/sram/db_nldm
++    lappend search_path $s32sram
++    set TLUPLUS true
++    set mw_logic1_net VDD
++    set mw_logic0_net VSS
++    set MW_REFERENCE_LIBRARY $s32root/tech/milkyway
++    set MW_TECH_FILE saed32nm_1p9m_mw
++    set MIN_TLU_FILE $s32root/tech/star_rcxt/saed32nm_1p9m_Cmin.tluplus
++    set MAX_TLU_FILE $s32root/tech/star_rcxt/saed32nm_1p9m_Cmax.tluplus
++    set PRS_MAP_FILE $s32root/tech/star_rcxt/saed32nm_tf_itf_tluplus.map
+ } elseif {$tech == "tsmc28"} {
+     set s10lib $::env(SYN_pdk)/TSMCHOME/digital/Front_End/timing_power_noise/NLDM/tcbn28hpcplusbwp30p140_180a
+     lappend search_path $s10lib
+@@ -46,6 +67,13 @@ if {$tech == "sky130"} {
+     lappend target_library $s8lib/sky130_osu_sc_12T_ms_TT_1P8_25C.ccs.db
+ } elseif {$tech == "sky90"} {
+     lappend target_library $s9lib/scc9gena_tt_1.2v_25C.db
++} elseif {$tech == "saed32"} {
++    lappend target_library $s32lib/saed32rvt_tt1p05v25c.db
++} elseif {$tech == "saed32psyn"} {
++    lappend target_library $s32lib/saed32rvt_tt1p05v25c.db
++    # SRAM macros for the USE_SRAM = 1 configurations (the cache, branch predictor and BTB arrays)
++    lappend target_library $s32sram/saed32sram_tt1p05v25c.db
++    set mw_reference_library [list $s32root/lib/stdcell_rvt/milkyway/saed32nm_rvt_1p9m $s32root/lib/sram/milkyway/SRAM32NM]
+ } elseif {$tech == "tsmc28"} {
+     lappend target_library $s10lib/tcbn28hpcplusbwp30p140tt0p9v25c.db
+     # SRAM macro timing, so designs with USE_SRAM = 1 time through the caches
+diff --git a/synthDC/Makefile b/synthDC/Makefile
+index 96d8fcd..44cb06a 100644
+--- a/synthDC/Makefile
++++ b/synthDC/Makefile
+@@ -86,7 +86,7 @@ mkdirecs:
+ synth: mkdirecs configs rundc # clean
+ 
+ rundc:
+-ifeq ($(TECH), tsmc28psyn)
++ifneq ($(filter $(TECH),tsmc28psyn saed32psyn),)
+ 	dc_shell-xg-t -64bit -topographical_mode -f scripts/$(NAME).tcl | tee $(OUTPUTDIR)/$(NAME).out
+ else
+ 	dc_shell-xg-t -64bit -f scripts/$(NAME).tcl | tee $(OUTPUTDIR)/$(NAME).out
+diff --git a/synthDC/scripts/smoke.tcl b/synthDC/scripts/smoke.tcl
+new file mode 100644
+index 0000000..74dccf5
+--- /dev/null
++++ b/synthDC/scripts/smoke.tcl
+@@ -0,0 +1,27 @@
++# Smoke test of the SAED32 topographical setup: Milkyway library, TLU+ files, one small compile.
++# Run from synthDC with TECH=saed32psyn: dc_shell-xg-t -64bit -topographical_mode -f scripts/smoke.tcl
++set out smoke_run
++file delete -force $out
++file mkdir $out
++if { ![shell_is_in_topographical_mode] } { echo "SMOKE FAIL: not in topographical mode"; exit 1 }
++if { [catch {
++    create_mw_lib -technology $MW_REFERENCE_LIBRARY/$MW_TECH_FILE.tf -mw_reference_library $mw_reference_library $out/smoke_mw
++    open_mw_lib $out/smoke_mw
++    set_tlu_plus_files -max_tluplus $MAX_TLU_FILE -min_tluplus $MIN_TLU_FILE -tech2itf_map $PRS_MAP_FILE
++    check_tlu_plus_files
++} msg] } { echo "SMOKE FAIL: library setup: $msg"; exit 1 }
++set f [open $out/smoke.v w]
++puts $f "module smoke(input clk, input rst, input \[15:0\] a, b, output reg \[31:0\] acc);"
++puts $f "  always @(posedge clk) if (rst) acc <= 0; else acc <= acc + a * b;"
++puts $f "endmodule"
++close $f
++if { [catch { read_verilog $out/smoke.v; current_design smoke; link } msg] } { echo "SMOKE FAIL: read: $msg"; exit 1 }
++create_clock -period 2.0 clk
++set_driving_cell -lib_cell DFFX1_RVT -pin Q [remove_from_collection [all_inputs] [get_ports clk]]
++set_load [load_of saed32rvt_tt1p05v25c/DFFX1_RVT/D] [all_outputs]
++if { [catch { compile_ultra } msg] } { echo "SMOKE FAIL: compile: $msg"; exit 1 }
++report_timing -nets -capacitance > $out/timing.rep
++report_area > $out/area.rep
++set p [get_timing_paths -max_paths 1]
++echo [format "SMOKE OK: slack %s ns, area %s um2" [get_attribute $p slack] [get_attribute [current_design] area]]
++exit 0
+diff --git a/synthDC/scripts/smoke_sram.tcl b/synthDC/scripts/smoke_sram.tcl
+new file mode 100644
+index 0000000..56ccda6
+--- /dev/null
++++ b/synthDC/scripts/smoke_sram.tcl
+@@ -0,0 +1,33 @@
++# Smoke test of the SAED32 SRAM macros in topographical mode: link one of each macro that the
++# USE_SRAM = 1 wrappers use (plus one register, since topographical mode needs a standard cell), compile, and list the area of every macro in the SRAM library.
++# Run from synthDC with TECH=saed32psyn: dc_shell-xg-t -64bit -topographical_mode -f scripts/smoke_sram.tcl
++set out smoke_sram_run
++file delete -force $out
++file mkdir $out
++if { [catch {
++    create_mw_lib -technology $MW_REFERENCE_LIBRARY/$MW_TECH_FILE.tf -mw_reference_library $mw_reference_library $out/smoke_mw
++    open_mw_lib $out/smoke_mw
++    set_tlu_plus_files -max_tluplus $MAX_TLU_FILE -min_tluplus $MIN_TLU_FILE -tech2itf_map $PRS_MAP_FILE
++} msg] } { echo "SRAMSMOKE FAIL: library setup: $msg"; exit 1 }
++set f [open $out/smoke_sram.v w]
++puts $f "module smoke_sram(input clk, input \[6:0\] a, input \[31:0\] d, input we, output \[31:0\] q1, output \[7:0\] q2, output \[3:0\] q3, output reg \[7:0\] r);"
++puts $f "  SRAM2RW128x32 m1(.A1(a), .A2(a), .CE1(clk), .CE2(clk), .WEB1(we), .WEB2(1'b1), .OEB1(1'b0), .OEB2(1'b0), .CSB1(1'b0), .CSB2(1'b1), .I1(d), .I2(d), .O1(q1), .O2());"
++puts $f "  SRAM1RW64x8 m2(.A(a\[5:0\]), .CE(clk), .WEB(we), .OEB(1'b0), .CSB(1'b0), .I(d\[7:0\]), .O(q2));"
++puts $f "  SRAM2RW64x4 m3(.A1(a\[5:0\]), .A2(a\[5:0\]), .CE1(clk), .CE2(clk), .WEB1(we), .WEB2(1'b1), .OEB1(1'b0), .OEB2(1'b0), .CSB1(1'b0), .CSB2(1'b1), .I1(d\[3:0\]), .I2(d\[3:0\]), .O1(q3), .O2());"
++puts $f "  always @(posedge clk) r <= q2 ^ d\[7:0\];"
++puts $f "endmodule"
++close $f
++if { [catch { read_verilog $out/smoke_sram.v; current_design smoke_sram; link } msg] } { echo "SRAMSMOKE FAIL: read/link: $msg"; exit 1 }
++foreach m {SRAM2RW128x32 SRAM1RW64x8 SRAM2RW64x4} {
++    if { [sizeof_collection [get_lib_cells */$m]] == 0 } { echo "SRAMSMOKE FAIL: macro $m not in the libraries"; exit 1 }
++}
++create_clock -period 4.0 clk
++if { [catch { compile_ultra } msg] } { echo "SRAMSMOKE FAIL: compile: $msg"; exit 1 }
++set fa [open $out/sram_macro_areas.txt w]
++foreach_in_collection c [get_lib_cells */SRAM*] {
++    puts $fa [format "%-20s %s" [get_object_name $c] [get_attribute $c area]]
++}
++close $fa
++report_area > $out/area.rep
++echo [format "SRAMSMOKE OK: area %s um2, macro list in synthDC/%s/sram_macro_areas.txt" [get_attribute [current_design] area] $out]
++exit 0
+diff --git a/synthDC/scripts/synth.tcl b/synthDC/scripts/synth.tcl
+index 455ba48..024f436 100644
+--- a/synthDC/scripts/synth.tcl
++++ b/synthDC/scripts/synth.tcl
+@@ -80,6 +80,7 @@ if { [shell_is_in_topographical_mode] } {
+     # TLU+
+     set_tlu_plus_files -max_tluplus $MAX_TLU_FILE -min_tluplus $MIN_TLU_FILE \
+     -tech2itf_map $PRS_MAP_FILE
++    check_tlu_plus_files
+ 
+ } else {
+     echo "In normal DC mode...processing\n"
+@@ -90,7 +91,12 @@ if { [shell_is_in_topographical_mode] } {
+ #
+ #set alib_library_analysis_path ./$outputDir
+ define_design_lib WORK -path ./$outputDir/WORK
+-analyze -f sverilog -lib WORK $my_verilog_files
++set analyze_defs {}
++if {$::env(TECH) == "saed32psyn"} {
++    # SAED32 SRAM macros in the src/generic/mem wrappers
++    lappend analyze_defs -define SAED32_SRAM
++}
++analyze -f sverilog -lib WORK {*}$analyze_defs $my_verilog_files
+ # If wrapper=0, we want to run against a specific module and pass
+ # width to DC
+ if { $wrapper == 1 } {
+@@ -170,6 +176,12 @@ if {$tech == "sky130"} {
+     } elseif {$drive == "FLOP"} {
+         set_driving_cell  -lib_cell scc9gena_dfxbp_1 -pin Q $all_in_ex_clk
+     }
++} elseif {$tech == "saed32" || $tech == "saed32psyn"} {
++    if {$drive == "INV"} {
++        set_driving_cell -lib_cell INVX1_RVT -pin Y $all_in_ex_clk
++    } elseif {$drive == "FLOP"} {
++        set_driving_cell -lib_cell DFFX1_RVT -pin Q $all_in_ex_clk
++    }
+ } elseif {$tech == "tsmc28" || $tech=="tsmc28psyn"} {
+     if {$drive == "INV"} {
+         set_driving_cell -lib_cell INVD1BWP30P140 -pin ZN $all_in_ex_clk
+@@ -200,6 +212,12 @@ if {$tech == "sky130"} {
+     } elseif {$drive == "FLOP"} {
+         set_load [expr [load_of scc9gena_tt_1.2v_25C/scc9gena_dfxbp_1/D] * 1] [all_outputs]
+     }
++} elseif {$tech == "saed32" || $tech == "saed32psyn"} {
++    if {$drive == "INV"} {
++        set_load [expr [load_of saed32rvt_tt1p05v25c/INVX4_RVT/A] * 1] [all_outputs]
++    } elseif {$drive == "FLOP"} {
++        set_load [expr [load_of saed32rvt_tt1p05v25c/DFFX1_RVT/D] * 1] [all_outputs]
++    }
+ } elseif {$tech == "tsmc28" || $tech == "tsmc28psyn"} {
+     if {$drive == "INV"} {
+         set_load [expr [load_of tcbn28hpcplusbwp30p140tt0p9v25c/INVD4BWP30P140/I] * 1] [all_outputs]
+@@ -208,7 +226,7 @@ if {$tech == "sky130"} {
+     }
+ }
+ 
+-if {$tech != "tsmc28psyn"} {
++if {$tech != "tsmc28psyn" && $tech != "saed32psyn"} {
+     # Set the wire load model
+     set_wire_load_mode "top"
+ }
