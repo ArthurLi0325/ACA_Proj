@@ -1,0 +1,799 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[margin=2cm,columnsep=7mm]{geometry}
+\usepackage{times}
+\usepackage{CJKutf8}
+\usepackage{caption}
+\DeclareCaptionLabelSeparator{comma}{, }
+\captionsetup{labelsep=comma,font=small,skip=4pt}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\roman{subsection}}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\begin{document}
+
+\twocolumn[{\centering
+{\large EE6455 Advanced Computer Architecture -- Final Project Report}\\[6pt]
+{\Large\bfseries Packed INT8 MAC, Fused Requantization and a Small Vector Unit\\[2pt]
+for a Quantized Vision Transformer on RV64IMC}\\[8pt]
+Department: EE \qquad Name: \begin{CJK}{UTF8}{bsmi}李政陽\end{CJK} (CHENG-YANG LI) \qquad Student ID: 114061621\\[2pt]
+Repository: \url{https://github.com/ArthurLi0325/ACA_Proj}\\[10pt]
+}]
+
+\section*{Summary}
+We run a complete W8A8 DeiT-Tiny inference (1.25 GMAC) bare-metal on RV64IMC, find its
+bottlenecks with Spike, and add instructions for them. X1 (Xqmac) adds a packed 8-way INT8 dot
+product that accumulates in the destination register (\texttt{qmac8}) and a fused requantization
+(\texttt{rq}, \texttt{rq.a}). X3 adds a row-vector dot product (\texttt{vqdot8.vx}) on a small
+vector unit. In Spike, the whole model needs 7.51$\times$ (X1) and 23.24$\times$ (X3) fewer
+instructions, bit-exact with LiteRT. We implement both in the CV-Wally RV64 core. On the RTL the
+complete inference takes 6.25$\times$ (X1) and 17.18$\times$ (X3) fewer cycles. In SAED32 with
+each core's smallest SRAM memories, X1 costs 14.6\% more area at 250\,MHz and X3 35.3\% at
+230.7\,MHz. After X3, softmax and LayerNorm are the next bottleneck.
+
+
+\section{Introduction}
+Small RISC-V cores often have no vector unit. On RV64IMC, each INT8 multiply-accumulate (MAC)
+needs a multiply and an add, and each operand byte is loaded with its own \texttt{lb}, although
+the datapath is 64 bits wide. This project follows the course flow
+\emph{measurement $\rightarrow$ proposal $\rightarrow$ implementation $\rightarrow$ evaluation}:
+
+\begin{enumerate}
+\item Run the whole model bare-metal, bit-exact with LiteRT (Section~\ref{sec:work}).
+\item Profile a scalar baseline B0 and an optimized software baseline B1 and find three
+bottlenecks (Section~\ref{sec:ana}).
+\item Define X1 against them and measure it in Spike, one instruction on top of the other
+(Sections~\ref{sec:isa}, \ref{sec:isaeval}).
+\item Find the next bottleneck, compare two wider extensions (X2, X3) in Spike, and keep X3.
+\item Implement X1 and X3 in CV-Wally~\cite{wally}, verify them, and measure cycles, CPI, area
+and Fmax (Sections~\ref{sec:rtl}--\ref{sec:hw}).
+\item Answer the question from the final presentation: how much \emph{memory} area do X1 and
+the vector unit need? We put the caches in SRAM macros, connect them, show that they work, and
+measure area, clock and the cache size that each extension needs (Section~\ref{sec:disc}).
+\end{enumerate}
+
+\section{Workload, Tools and Configurations}
+\label{sec:work}
+
+\subsection{Model and bare-metal program}
+The workload is DeiT-Tiny~\cite{deit}, quantized with post-training quantization (INT8 weights
+per channel, INT8 activations per tensor, int32 bias). Table~\ref{tab:param} gives its main
+numbers. All 561 operators run in C on RV64IMC without floating-point instructions. The
+activation zero point is folded into the FC bias offline, so the FC inner loop is a pure
+signed int8 dot product. Softmax and MEAN, which LiteRT computes in float, have integer forms.
+Every operator of all 12 blocks matches LiteRT on 100\% of its outputs.
+
+\begin{table}[t]
+\caption{Workload and platform}
+\label{tab:param}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lp{0.72\columnwidth}@{}}
+\toprule
+Item & Value \\
+\midrule
+Model & DeiT-Tiny, $224\times224$, 12 blocks, 561 operators \\
+MACs per inference & 1.254\,G: FC 83.4\%, BMM 14.3\%, patch embed 2.3\% \\
+Quantization & W8A8; top-1 on 500 images: 82.6\% (float 85.2\%) \\
+ISA level & Spike (patched), \texttt{rdinstret} + PC histogram \\
+RTL & CV-Wally RV64IMC, 5-stage in-order, Verilator 5 \\
+Memories (RTL) & 16\,KB 4-way I\$ and D\$, 64-B lines, 1024-entry gshare + BTB, RAM with no wait states on a 64-bit bus \\
+Synthesis & Design Compiler, topographical, SAED32 RVT TT 1.05\,V \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Configurations}
+Table~\ref{tab:cfg} lists the versions that we compare. The required comparison
+B0~$\rightarrow$~B1~$\rightarrow$~X1~$\rightarrow$~X2 is complete; X3 is the extension that we
+also took to the RTL. The Spike and RTL instruction counts are identical for every program we ran
+on both, which cross-checks the two implementations.
+
+\begin{table}[t]
+\caption{Configurations}
+\label{tab:cfg}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lp{0.55\columnwidth}l@{}}
+\toprule
+Name & Description & Where \\
+\midrule
+B0 & scalar triple loop, \texttt{lb}/\texttt{mulw}/\texttt{addw} & Spike, RTL \\
+B1 & B0 + $2\times4$ register blocking, $K$ unrolled by 4 & Spike, RTL \\
+X1 & B1 tiling + Xqmac (\texttt{qmac8}/\texttt{dot8}, \texttt{rq}/\texttt{rq.a}) & Spike, RTL \\
+X2 & outer product into a hidden $8\times8$ accumulator & Spike \\
+X3 & \texttt{vqdot8.vx}: one output row per vector register (Zve64x subset) & Spike, RTL \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Workload Analysis}
+\label{sec:ana}
+
+\subsection{Instruction count and mix}
+\begin{table}[t]
+\caption{Dynamic instruction mix by instruction (Spike, \% of retired instructions; c.\ forms counted with their base instruction)}
+\label{tab:imix}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{QKV FC layer} & \multicolumn{3}{c}{Whole model} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Instruction & B0 & B1 & X1 & Scalar & X1 & X3 \\
+\midrule
+Byte load \texttt{lb}/\texttt{lbu} & 27.5 & 23.1 & --- & 22.4 & 2.3 & 7.2 \\
+Word load \texttt{ld}/\texttt{lw} & 0.4 & 1.3 & 31.9 & 1.4 & 26.5 & 17.2 \\
+Store \texttt{sb}/\texttt{sw}/\texttt{sd} & 0.3 & 1.0 & 5.2 & 1.0 & 5.4 & 5.1 \\
+Add immediate \texttt{addi(w)} & 28.1 & 7.0 & 17.9 & 7.4 & 16.8 & 10.7 \\
+Add \texttt{add(w)} & 14.4 & 32.0 & 4.0 & 31.7 & 8.4 & 17.1 \\
+Subtract \texttt{sub(w)} & 0.1 & 0.2 & 0.7 & 0.3 & 1.3 & 3.0 \\
+Multiply \texttt{mul(w)} & 13.8 & 30.7 & $<$0.1 & 29.4 & 0.7 & 2.3 \\
+Branch \texttt{bne}, \texttt{beq}, \ldots & 14.2 & 1.9 & 3.3 & 2.5 & 4.7 & 7.0 \\
+Shift, logic, compare & 0.9 & 2.0 & 0.9 & 3.3 & 4.0 & 11.1 \\
+\texttt{qmac8} & --- & --- & 34.4 & --- & 27.3 & 0.1 \\
+\texttt{rq}, \texttt{rq.a} & --- & --- & 1.4 & --- & 2.2 & 3.7 \\
+\texttt{vqdot8.vx} & --- & --- & --- & --- & --- & 10.7 \\
+Other RVV & --- & --- & --- & --- & --- & 4.8 \\
+Jumps & 0.3 & 0.7 & 0.4 & 0.6 & 0.3 & 0.2 \\
+\midrule
+Retired instructions & 158.7M & 71.4M & 7.93M & 4{,}322M & 576M & 186M \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+The scalar whole model (B1 kernels) retires 4{,}321.7M instructions per inference, 3.45 per MAC.
+Table~\ref{tab:imix} gives the mix instruction by instruction. In the scalar model three
+instructions make up 83\% of the work: \texttt{add(w)} 31.7\% (the add of each MAC),
+\texttt{mul(w)} 29.4\% (the multiply of each MAC) and \texttt{lb} 22.4\% (one byte per load).
+Stores are only 1.0\% and branches 2.5\%. Loads and stores are 0.853 per MAC, and the program does
+0.29 MACs per instruction.
+
+Table~\ref{tab:qkv} zooms in on the largest FC layer, the block-0 QKV projection ($197\times576$
+outputs, $K=192$, 21.8M MACs):
+
+\begin{itemize}
+\item \textbf{B0} needs 7.28 instructions per MAC: \texttt{lb} 27.5\% (two per MAC),
+\texttt{mulw} 13.8\% and \texttt{addw} 14.4\% (one each per MAC), and \texttt{addi} 28.1\% plus
+\texttt{bne} 14.2\% for the pointer increments and the loop.
+\item \textbf{B1} keeps 8 int32 accumulators in registers ($2\times4$ tile): each loaded
+activation is used 4 times and each weight twice. Loads and stores per MAC fall from 2.06 to
+0.83, and instructions to 3.28 per MAC. \texttt{mulw} and \texttt{addw} alone
+are now 61\%, so B1 is close to the scalar floor of 2 instructions per MAC.
+\end{itemize}
+
+\subsection{Operator contribution}
+Fig.~\ref{fig:ops} shows where the instructions go. With scalar code the MAC layers (FC and BMM)
+are 94.2\% of a block; softmax is 1.1\%, LayerNorm 3.1\%. The figure also shows how this share
+moves after each extension, which Section~\ref{sec:next} uses.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_ops.pdf}
+\caption{Share of retired instructions per operator group (Spike). The MAC layers shrink from
+94\% to 32\%; softmax and LayerNorm become the next bottleneck.}
+\label{fig:ops}
+\end{figure}
+
+\subsection{Code size and memory}
+The scalar program has 29{,}664 bytes of \texttt{.text} (2{,}824 bytes for the FC and BMM
+kernels), 6.75\,MB of read-only data (weights and tables) and 1.53\,MB of activations.
+
+\subsection{Three bottlenecks}
+From these measurements we take three bottlenecks:
+\begin{enumerate}
+\item \emph{One multiply and one add per MAC}: 61\% of B1's instructions.
+\item \emph{Byte-granular loads}: 0.75 \texttt{lb} per MAC in B1; each uses 8 bits of the 64-bit
+load path.
+\item \emph{Requantization}: 35.5 instructions per output (SRDHM, rounding shift, zero point,
+clamp). It is only 5.6\% of B1, but once the MAC loop is fast it grows to 31.7\% of the layer
+(Section~\ref{sec:isaeval}).
+\end{enumerate}
+
+\section{ISA Extension}
+\label{sec:isa}
+
+\subsection{Xqmac (X1)}
+All four instructions are R-type in \emph{custom-0} (\texttt{0x0B}), funct7 = 0
+(Table~\ref{tab:enc}). A 64-bit register holds 8 signed bytes.
+{\small
+\begin{align*}
+\texttt{qmac8}: rd &= \text{sext}_{32}\big(rd[31{:}0] + \textstyle\sum_{i=0}^{7} s_8(rs1.b_i)\,s_8(rs2.b_i)\big)\\
+\texttt{dot8}: rd &= \text{sext}_{32}\big(\textstyle\sum_{i=0}^{7} s_8(rs1.b_i)\,s_8(rs2.b_i)\big)
+\end{align*}}
+\texttt{rq rd, rs1, rs2} requantizes the int32 in rs1 with a parameter word in rs2 (Q31
+multiplier $M_0$ in bits 31:0, signed shift in 37:32, zero point in 47:40): SRDHM~\cite{jacob},
+rounding shift, zero point, and int8 saturation, exactly as TFLite. LiteRT uses two tie rules
+(FC rounds ties toward $+\infty$, BMM away from zero); with the wrong rule 0.1--0.5\% of the
+outputs are off by one, so \texttt{rq} and \texttt{rq.a} select the rule.
+
+\begin{table}[t]
+\caption{Xqmac encoding (custom-0, funct7 = 0)}
+\label{tab:enc}
+\centering\footnotesize
+\begin{tabular}{@{}cll@{}}
+\toprule
+funct3 & Mnemonic & Operation \\
+\midrule
+000 & \texttt{qmac8} & $rd \mathrel{+}= \text{dot8}(rs1, rs2)$, 32-bit wrap \\
+001 & \texttt{dot8} & $rd = \text{dot8}(rs1, rs2)$ \\
+100 & \texttt{rq} & requantize, ties toward $+\infty$ (FC) \\
+101 & \texttt{rq.a} & requantize, ties away from 0 (BMM, LN) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Design choices}
+\begin{itemize}
+\item \textbf{Accumulator width 32 bits.} The worst case in the model (FC2, $K=768$) is
+$|acc| \le 13.5$M, 160$\times$ below $2^{31}$. 16 bits are not enough: one product reaches $2^{14}$.
+\item \textbf{Accumulate in rd.} \texttt{qmac8} reads three registers; \texttt{dot8} reads two but
+needs an extra \texttt{addw}. We built both to measure this trade-off.
+\item \textbf{One parameter word per channel.} The exporter packs $M_0$, shift and zero point into
+64 bits, so one \texttt{ld} serves a whole tile column.
+\end{itemize}
+
+\subsection{Kernels}
+The X1 FC kernel keeps B1's $2\times4$ tile with weights row-major, so 8 consecutive $K$ values are
+one \texttt{ld}. One loop iteration does 128 MACs with 35 instructions: 12 \texttt{ld},
+16 \texttt{qmac8}, 6 \texttt{addi} and 1 branch. Every loaded register and every
+\texttt{qmac8} result is used at least 8 instructions later, so the in-order core does not stall
+inside the loop. BMM uses the same instructions with row and column sums for the two zero points.
+
+\subsection{Wider extensions: X2 and X3}
+After X1, \texttt{qmac8} itself is 27\% of the whole model. We evaluated two wider MACs (64 MACs per
+instruction) in Spike:
+\begin{itemize}
+\item \textbf{X2} (custom-1): \texttt{qop8} adds the outer product of two 8-byte vectors into a
+hidden $8\times8$ int32 array. It needs new architectural state that the compiler cannot allocate.
+\item \textbf{X3} (custom-2, on Zve64x, VLEN = 256): \texttt{vqdot8.vx vd, rs1, vs2} adds to each of
+the 8 int32 lanes of \texttt{vd} the dot product of the 8 bytes of rs1 with 8 bytes of vs2. One
+vector register holds one output row, as in llama.cpp's RVV kernels~\cite{llamacpp}. The
+requantization uses standard \texttt{vsmul}/\texttt{vssra}/\texttt{vnclip}.
+\end{itemize}
+X3 needs 16\% fewer instructions than X2 (Table~\ref{tab:mix}) and adds no hidden state, so we
+chose X3 for the RTL.
+
+\section{ISA-Level Evaluation}
+\label{sec:isaeval}
+
+\subsection{QKV layer: one instruction on top of the other}
+Table~\ref{tab:qkv} adds the instructions one at a time (all rows bit-exact). \texttt{dot8} alone
+gives 4.65$\times$ fewer instructions than B1. The software requantization then becomes 31.7\% of
+the layer, and \texttt{rq} removes it. \texttt{qmac8} instead of \texttt{dot8}+\texttt{addw} saves
+another 25\%. X1 reaches 0.363 instructions per MAC: 20.0$\times$ fewer than B0 and 9.0$\times$
+fewer than B1.
+
+\begin{table}[t]
+\caption{Block-0 QKV FC (21.8M MACs). Instructions are the same in Spike and on the RTL; cycles are
+from the CV-Wally RTL.}
+\label{tab:qkv}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Version & Instr. & Instr./MAC & Cycles & CPI & Speedup \\
+\midrule
+B0 scalar & 158.69M & 7.284 & 184.65M & 1.164 & 1.00 \\
+B1 software & 71.40M & 3.277 & 74.47M & 1.043 & 2.48 \\
++ \texttt{dot8} & 15.36M & 0.704 & 18.21M & 1.185 & 10.14 \\
++ \texttt{rq} (\texttt{dot8}) & 10.58M & 0.485 & 13.39M & 1.266 & 13.79 \\
+\texttt{qmac8} only & 12.71M & 0.583 & 15.28M & 1.202 & 12.09 \\
+X1: \texttt{qmac8} + \texttt{rq} & 7.93M & 0.363 & 10.27M & 1.296 & 17.98 \\
+\midrule
+X3 \texttt{vqdot8.vx} & 1.03M & 0.047 & 1.95M & 1.896 & 94.64 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Requantization per output element}
+Table~\ref{tab:rq} divides the layer by its 113{,}472 outputs. With the packed MAC the software
+requantization is 42 of the 112.0 instructions per output. \texttt{rq} replaces them with one
+instruction and an amortized parameter load: 42.1 fewer instructions and 44.1 fewer cycles per output.
+
+\begin{table}[t]
+\caption{QKV FC per output element (113{,}472 outputs)}
+\label{tab:rq}
+\centering\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Version & Instr./output & Cycles/output & Speedup \\
+\midrule
+B0 & 1{,}398.5 & 1{,}627.3 & 1.00 \\
+B1 & 629.2 & 656.3 & 2.48 \\
+\texttt{qmac8}, software requant. & 112.0 & 134.6 & 12.09 \\
+\texttt{qmac8} + \texttt{rq} & 69.9 & 90.5 & 17.98 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Second operator: attention BMM}
+The two attention BMMs of block 0 ($QK^T$ and $AV$, 7.45M MACs each) use \texttt{qmac8} for the
+products and the row sums and \texttt{rq.a} for the output. Instructions per MAC fall from 4.013
+to 0.580 ($QK^T$) and from 3.432 to 0.388 ($AV$); on the RTL the cycles fall 6.32$\times$ and
+6.53$\times$. With X3 the compute part takes 0.92M and 0.64M cycles.
+
+\subsection{Whole model}
+Table~\ref{tab:mix} gives the required ISA metrics for complete inferences, and
+Table~\ref{tab:imix} the mix by instruction. With X1:
+\begin{itemize}
+\item Instructions fall 7.51$\times$ (4{,}321.7M $\rightarrow$ 575.1M); the $1.5\times$
+end-to-end target is met by a wide margin.
+\item MACs per instruction rise from 0.29 to 2.18; loads and stores per MAC fall from 0.853 to 0.157.
+\item Multiplies almost disappear (29.4\% $\rightarrow$ 0.7\%), because \texttt{qmac8} does the
+multiply and the add.
+\item The custom instructions are 29.6\% of the dynamic count: \texttt{qmac8} 27.3\%, \texttt{rq}
+1.2\%, \texttt{rq.a} 1.0\%.
+\item \texttt{.text} shrinks by 11.5\% (MAC kernels by 18.8\%): the unrolled byte loops and the
+requantization subroutine are gone.
+\end{itemize}
+\texttt{lb} (22.4\%) is replaced by \texttt{ld} (26.5\%), which brings 8 bytes at once, and
+\texttt{mul(w)} and most \texttt{add(w)} are replaced by \texttt{qmac8} (27.3\%). With X3,
+\texttt{vqdot8.vx} is 10.7\%, and the largest groups are now the adds, loads and shifts of
+softmax and LayerNorm. X3 goes further, to 23.24$\times$ and 6.72 MACs per instruction.
+
+\begin{table}[t]
+\caption{Whole-model ISA metrics (Spike, all bit-exact with LiteRT)}
+\label{tab:mix}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Variant & Instr. & Speedup & MAC/ & ld+st/ & Custom & \texttt{.text} \\
+ & (M) & & instr & MAC & \% & (B) \\
+\midrule
+Scalar (B1) & 4{,}321.7 & 1.00 & 0.29 & 0.853 & 0 & 29{,}664 \\
+X1 \texttt{dot8}+\texttt{rq} & 706.9 & 6.11 & 1.77 & 0.155 & 24.1 & 26{,}272 \\
+X1 \texttt{qmac8}+\texttt{rq} & 575.1 & 7.51 & 2.18 & 0.157 & 29.6 & 26{,}244 \\
+X2 \texttt{qop8} & 221.9 & 19.48 & 5.64 & 0.063 & 15.0 & 29{,}396 \\
+X3 \texttt{vqdot8.vx} & 186.0 & 23.24 & 6.72 & 0.047 & 19.2 & 30{,}860 \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+
+{\scriptsize X3 ``custom'' includes the standard RVV instructions (4.8\%). X2/X3 \texttt{.text} grows
+because the producers write packed layouts.}
+\end{table}
+
+
+\subsection{The next bottleneck}
+\label{sec:next}
+Fig.~\ref{fig:ops} shows the effect of Amdahl's law. After X1 the MAC layers are still 79\% of a
+block, so a wider MAC still pays off. After X3 they are only 32\% of the whole model, and softmax
+(28.6\%) and LayerNorm (17.3\%) are larger. More MAC width would not help; the next feature should
+target softmax and LayerNorm (byte loads and stores, no integer min/max, one 64-bit multiply per score).
+
+\section{CV-Wally RTL Implementation}
+\label{sec:rtl}
+The patch \texttt{rtl/cvw-x1-x3.patch} (29 files, +780 lines) adds two units and the
+configurations. Table~\ref{tab:files} lists the main changes.
+
+\begin{table}[t]
+\caption{Main RTL changes in CV-Wally}
+\label{tab:files}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{0.34\columnwidth}p{0.6\columnwidth}@{}}
+\toprule
+File & Change \\
+\midrule
+\texttt{mdu/xqmac.sv} & new, 101 lines: Xqmac, two stages (X1) \\
+\texttt{mdu/mdu.sv} & instantiate \texttt{xqmac}, select its result \\
+\texttt{ieu/controller.sv} & decode custom-0 (X1); load/store controls for vector micro-ops (X3); third-source hazard \\
+\texttt{ieu/regfile.sv}, \texttt{datapath.sv} & third read port and forwarding for \texttt{qmac8} \\
+\texttt{ieu/xvec.sv} & new, 290 lines: vector unit (X3) \\
+\texttt{hazard/hazard.sv} & hold Fetch/Decode for vector micro-ops \\
+\texttt{generic/mem/ram*.sv} & SAED32 SRAM wrappers (Section~\ref{sec:disc}) \\
+\texttt{config/derivlist.txt} & simulation, synthesis and cache-size configurations \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{X1 in the multiply/divide unit}
+Xqmac is a new unit inside the MDU, enabled by \texttt{XQMAC\_SUPPORTED} (Fig.~\ref{fig:pipe}).
+Decode issues it as a multiply-class MDU operation, so the existing hazard logic (a dependent
+instruction stalls one cycle) and the result path are reused. The unit works in two steps:
+\begin{enumerate}
+\item \textbf{Execute}: 8 signed $8\times8$ multipliers produce 8 16-bit products. For
+\texttt{rq}: the left shift of the accumulator and a $32\times32$ multiply by $M_0$.
+\item \textbf{Memory}: a 9-input adder adds the products and \texttt{rd[31:0]} (\texttt{qmac8})
+or 0 (\texttt{dot8}). For \texttt{rq}: SRDHM rounding, the rounding shift with the tie rule from
+funct3[0], the zero point and the int8 saturation.
+\end{enumerate}
+\texttt{qmac8} reads \texttt{rd} as a third source. We add a third register-file read port and a
+third forwarding multiplexer; the hazard unit also compares this source with the destinations in
+flight.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, >=Stealth,
+  box/.style={draw, rounded corners=1pt, minimum height=5mm, align=center, inner sep=2pt},
+  reg/.style={draw, fill=gray!20, minimum width=1.6mm, minimum height=26mm, inner sep=0}]
+\node[box, minimum width=12mm] (rf) at (0,0) {Register\\file\\3R / 1W};
+\node[box] (mul) at (2.3,0.75) {8$\times$ (s8$\times$s8)};
+\node[box] (rqm) at (2.3,-0.05) {acc$\ll$sh\\$\times M_0$ (32$\times$32)};
+\node[box] (acc) at (2.3,-0.85) {rd[31:0] or 0};
+\node[reg] (em) at (3.55,0) {};
+\node[box] (tree) at (4.75,0.6) {9-input\\adder};
+\node[box] (rnd) at (4.75,-0.45) {SRDHM, round\\+zp, sat};
+\node[box] (mux) at (6.15,0.05) {mux};
+\draw[->] (rf.east) ++(0,0.25) -- ++(0.35,0) |- (mul.west);
+\draw[->] (rf.east) ++(0,0) -- ++(0.35,0) |- (rqm.west);
+\draw[->] (rf.east) ++(0,-0.25) -- ++(0.25,0) |- node[pos=0.75,below]{rs3=rd} (acc.west);
+\draw[->] (mul.east) -- (mul.east -| em.west);
+\draw[->] (rqm.east) -- (rqm.east -| em.west);
+\draw[->] (acc.east) -- (acc.east -| em.west);
+\draw[->] (em.east |- tree.west) -- (tree.west);
+\draw[->] (em.east |- rnd.west) -- (rnd.west);
+\draw[->] (tree.east) -| (mux.north);
+\draw[->] (rnd.east) -| (mux.south);
+\draw[->] (mux.east) -- ++(0.3,0) node[right, align=left]{MDU\\result};
+\node[above=0pt of mul, yshift=1mm] {Execute};
+\node at (4.75,1.35) {Memory};
+\end{tikzpicture}
+\caption{Xqmac in the CV-Wally MDU. Gray: Execute/Memory pipeline register.}
+\label{fig:pipe}
+\end{figure}
+
+\subsection{X3 vector unit}
+\label{sec:xvec}
+CV-Wally has no vector registers and no vector unit, which is why X1 went to the RTL first. We then
+designed \texttt{xvec.sv} (\texttt{XQV\_SUPPORTED}) in five steps (Fig.~\ref{fig:xvec}):
+\begin{enumerate}
+\item \textbf{Scope from the kernels.} We implemented only the instructions that the bit-exact X3
+kernels execute: \texttt{vsetivli}; \texttt{vle32.v}, \texttt{vl2re32.v}, \texttt{vlse32.v},
+\texttt{vsse32.v}; \texttt{vadd}, \texttt{vrsub}, \texttt{vmv.v.v}, \texttt{vsra}; \texttt{vsmul},
+\texttt{vssra}, \texttt{vnclip}; and \texttt{vqdot8.vx}.
+\item \textbf{State.} 32 registers (fixed by RVV) of VLEN = 256 bits: one row of the $8\times8$
+output tile (8 int32). The register file is in flip-flops, with 4 reads in Execute (vs2, vs2+1, vs1,
+vd) and one write in Writeback.
+\item \textbf{Arithmetic in 8 lanes.} Each 32-bit lane has 8 $8\times8$ multipliers and an adder
+tree (64 MACs per \texttt{vqdot8.vx}) and one $32\times32$ multiplier for \texttt{vsmul}.
+\item \textbf{Loads through the scalar path.} The load/store unit and D-cache return 64 bits. Decode
+splits a vector memory instruction into scalar micro-ops: \texttt{vle32.v} into 4 \texttt{ld},
+\texttt{vl2re32.v} into 8 \texttt{ld}, strided accesses into one \texttt{lw}/\texttt{sw} per
+element. Only the last micro-op is a valid instruction, so the branch predictor and
+\texttt{minstret} see one instruction, as in Spike.
+\item \textbf{Hazards.} Decode keeps 32-bit read and write masks and stalls a reader of a register
+that Execute or Memory will write. The Writeback write is forwarded to the Execute reads
+(write-through).
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_vu.pdf}
+\caption{The X3 vector unit in the CV-Wally pipeline. Vector loads become 64-bit micro-ops that
+use the scalar address adder and D-cache; Writeback merges each beat into the vector register.}
+\label{fig:xvec}
+\end{figure}
+
+\section{Verification}
+\label{sec:ver}
+Table~\ref{tab:ver} lists the tests. Every kernel compares all its outputs with the LiteRT golden
+data. The same binaries run on Spike and on the RTL, and the instruction counts agree.
+
+\begin{table}[t]
+\caption{Verification on the CV-Wally RTL (Verilator)}
+\label{tab:ver}
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}p{0.27\columnwidth}p{0.42\columnwidth}p{0.25\columnwidth}@{}}
+\toprule
+Test & What is checked & Result \\
+\midrule
+\texttt{xqmac\_test} & 27 directed (extreme products, wrap, both tie rules, SRDHM saturation) + 8{,}000 random vs.\ C model & all pass \\
+Base core & same binary without \texttt{XQMAC\_SUPPORTED} & illegal-instr. trap \\
+QKV FC, 6 versions & 113{,}472 outputs each & bit-exact \\
+BMM $QK^T$, $AV$ & 116{,}427 outputs (X3) & bit-exact \\
+Block 0 & all 45 operators & bit-exact \\
+Whole model & stem, 12 blocks, 1000 logits & bit-exact, class 904 \\
+Lint & Verilator lint, all configurations & clean \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For X3 there is no separate instruction test; every vector instruction is covered by the bit-exact
+FC and BMM kernels (267{,}723 outputs) and the complete inference.
+
+\section{Hardware Evaluation}
+\label{sec:hw}
+
+\subsection{Cycles and CPI}
+On the RTL the QKV layer needs 10.27M cycles with X1, against 184.65M for B0 (17.98$\times$) and
+74.47M for B1 (7.25$\times$) (Table~\ref{tab:qkv}). The cycle speedup is smaller than the instruction
+reduction (20.0$\times$) because CPI rises from 1.04 to 1.30. Fig.~\ref{fig:qkv} and
+Table~\ref{tab:stall} show why, from the core's hardware performance counters:
+\begin{itemize}
+\item B0 loses one cycle per MAC: each \texttt{addw} waits for the \texttt{mulw} result.
+\item With X1 the load-use stalls almost disappear, but the D-cache stalls stay at 1.83--1.86M in
+every version. The 110\,KB of QKV weights do not fit in the 16\,KB D-cache and are read about 99
+times. They are 79\% of X1's stalls and 18\% of its cycles: the instructions fall 20$\times$, the
+memory traffic not at all.
+\item X3's $8\times8$ tile reads the weights 4$\times$ less often, so its D-cache stalls fall to
+0.50M. Its CPI is 1.90, because one \texttt{vl2re32.v} takes 8 micro-op cycles.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_qkv.pdf}
+\caption{Where the cycles of the QKV FC go on CV-Wally. For X3, ``other'' is mostly the
+extra micro-op cycles of the vector loads.}
+\label{fig:qkv}
+\end{figure}
+
+\begin{table}[t]
+\caption{QKV FC stall cycles on CV-Wally (hardware performance counters)}
+\label{tab:stall}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Version & Cycles & Stalls & D\$ miss & Load use & Other \\
+\midrule
+B0 & 184.65M & 25.96M & 3.61M & 0.23M & 22.13M \\
+B1 & 74.47M & 3.07M & 1.83M & 0.86M & 0.38M \\
+\texttt{dot8}+\texttt{rq} & 13.39M & 2.81M & 1.86M & 0.06M & 0.89M \\
+X1 \texttt{qmac8}+\texttt{rq} & 10.27M & 2.34M & 1.86M & 0.06M & 0.43M \\
+X3 & 1.95M & 0.92M & 0.50M & 0.00M & 0.42M \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+
+{\scriptsize Other: MDU result use, branch mispredictions, I-cache misses; for X3 mostly the extra
+cycles of the load micro-ops.}
+\end{table}
+
+\subsection{Block and whole model on the RTL}
+Table~\ref{tab:rtlmodel} runs the complete block 0 and the complete inference on the RTL (all
+bit-exact, class 904). The whole model takes 6.25$\times$ fewer cycles with X1 (7.51$\times$ fewer
+instructions) and 17.18$\times$ fewer with X3. The RTL builds have 180 (scalar, X1) or 206 (X3) more
+instructions than Spike, from the cycle-counter reads.
+
+\begin{table}[t]
+\caption{Complete block and complete inference on CV-Wally (all bit-exact)}
+\label{tab:rtlmodel}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Workload & Version & Instr. & Cycles & CPI & Speedup \\
+\midrule
+Block 0 & scalar (B1) & 351.50M & 366.40M & 1.042 & 1.00 \\
+ & X1 & 46.96M & 59.05M & 1.257 & 6.21 \\
+\midrule
+Model & scalar (B1) & 4{,}321.7M & 4{,}512.8M & 1.044 & 1.00 \\
+ & X1 \texttt{dot8}+\texttt{rq} & 706.9M & 871.4M & 1.233 & 5.18 \\
+ & X1 \texttt{qmac8}+\texttt{rq} & 575.1M & 722.5M & 1.256 & 6.25 \\
+ & X3 \texttt{vqdot8.vx} & 186.0M & 262.6M & 1.412 & 17.18 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Area and clock of the core logic}
+We first synthesize the cores with 512-byte flip-flop caches, so that the caches do not hide the
+core logic (Table~\ref{tab:area}). All runs use topographical mode (TLU+ parasitics) at a 250\,MHz
+target and keep the hierarchy.
+\begin{itemize}
+\item \textbf{X1} adds 4.8\%: \texttt{xqmac} is 21{,}448\,$\mu$m$^2$, and the third read port adds
+1{,}929\,$\mu$m$^2$ to the register file. The base and X1 cores share the same worst path (PMP check
+$\rightarrow$ trap $\rightarrow$ next PC $\rightarrow$ I-cache), so the two-stage Xqmac costs no clock.
+\item \textbf{X3} adds 70.9\%, and \texttt{xvec} is 44\% of its core: the 64 $8\times8$ and 8
+$32\times32$ multipliers and the 8\,Kbit register file. Its first run reached 159.4\,MHz, because
+the write-through enable used the late Writeback stall; it does not need it (Execute stalls with
+Writeback), and without it the core met 250\,MHz.
+\end{itemize}
+These caches are not the 16\,KB caches of the simulation. Section~\ref{sec:disc} adds the real memories.
+
+\begin{table}[t]
+\caption{Synthesis of the core logic, 512-byte flip-flop caches (SAED32 RVT TT, 250\,MHz target)}
+\label{tab:area}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & RV64IMC & + X1 & + X3 \\
+\midrule
+Core cell area ($\mu$m$^2$) & 489{,}597 & 512{,}956 & 836{,}749 \\
+\quad \texttt{xqmac} & --- & 21{,}448 & 21{,}932 \\
+\quad \texttt{xvec} & --- & --- & 368{,}267 \\
+\quad integer register file & 27{,}035 & 28{,}964 & 29{,}249 \\
+Increase & & +4.8\% & +70.9\% \\
+Slack at 250\,MHz (ps) & +5 & +12 & +3 \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+
+{\scriptsize The X3 column is the vector unit before the timing change of Section~\ref{sec:sramres}.}
+\end{table}
+
+\section{Problems and Discussion}
+\label{sec:disc}
+
+\subsection{How much memory do X1 and X3 need?}
+\label{sec:minmem}
+The main question in the final presentation was how much memory area X1 and the vector unit need.
+Our first synthesis had 512-byte flip-flop caches, not the 16\,KB caches of the simulation, so it
+could not answer it. We did three steps:
+\begin{enumerate}
+\item \textbf{SRAM macros.} CV-Wally's \texttt{USE\_SRAM} wrappers were filled with SAED32 macros,
+as in the course tutorial: each cache way is 70 \texttt{SRAM1RW64x8} (data and tag), the BTB and
+gshare table use \texttt{SRAM2RW128x32} and \texttt{SRAM2RW64x4}. X1 and X3 reach these macros
+only through the normal load/store path: a vector load is cracked into \texttt{ld}/\texttt{lw}
+micro-ops, so no new memory port is needed.
+\item \textbf{Smallest memory.} The shallowest byte-writable macro has 64 words, the depth of one
+cache way, so only fewer \emph{ways} save area. We ran the QKV layer and one encoder block with
+fewer ways and smaller predictor tables and kept the smallest memory with at most 1\% more cycles
+(Table~\ref{tab:dsweep}).
+\item \textbf{Synthesis} of each core with its own minimum memories (Table~\ref{tab:minmem}).
+\end{enumerate}
+
+\begin{table}[t]
+\caption{Cycle increase with smaller memories (RTL, \% vs.\ 16\,KB 4-way caches and 1024-entry predictor; QKV / one encoder block)}
+\label{tab:dsweep}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Memory & B1 & X1 & X3 \\
+\midrule
+I\$ 4\,KB, 1 way & 0.0 & 0.0 / 0.0 & 0.0 / 0.0 \\
+D\$ 8\,KB, 2 ways & +0.2 / +0.7 & +1.1 / +3.5 & +4.2 / +6.0 \\
+D\$ 4\,KB, 1 way & +8.9 & +16.3 / +17.4 & +20.0 / +18.9 \\
+Predictor 256 entries & +1.9 & +0.6 / +0.7 & +0.2 / +0.6 \\
+\midrule
+\emph{Chosen minimum} & +0.2 / +0.7 & +0.6 / +0.7 & +0.2 / +0.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Synthesis with the minimum memories of each core (SAED32, 250\,MHz target)}
+\label{tab:minmem}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & RV64IMC & + X1 & + X3 \\
+\midrule
+I\$ / D\$ (KB, ways) & 4, 1 / 8, 2 & 4, 1 / 16, 4 & 4, 1 / 16, 4 \\
+gshare + BTB entries & 1024 & 256 & 256 \\
+Memory macros ($\mu$m$^2$) & 1{,}471{,}108 & 1{,}706{,}992 & 1{,}706{,}992 \\
+Standard cells & 340{,}822 & 369{,}146 & 744{,}603 \\
+Total & 1{,}811{,}929 & 2{,}076{,}138 & 2{,}451{,}595 \\
+Increase over RV64IMC & & +14.6\% & +35.3\% \\
+Fmax (MHz) & 250.1 & 250.0 & 230.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Result.} All three cores work with a 4\,KB I-cache. The base core needs only an 8\,KB
+2-way D-cache, but X1 and X3 need the 16\,KB 4-way one; with 2 ways X3 loses 6\%. The reason is
+the number of streams, not the size: the 110\,KB of weights never fit, but the kernel also keeps an
+activation tile (X1 384\,B, X3 1.5\,KB) and writes outputs. With 2 ways the weight and output lines
+push the tile out. B1 hides these misses behind its long compute loop; the faster cores cannot.
+So the extensions cost more memory: X1 adds 28{,}300\,$\mu$m$^2$ of logic but two D-cache ways,
++14.6\% in all; X3 adds +35.3\%. With the same 16\,KB memories in all three cores, X1 would seem to
+cost only 0.7\% and X3 11.9\%.
+
+\textbf{How we know the SRAM is connected.} We simulated the cores with behavioral models of the
+three macros (SAED32 pins, synchronous read): all outputs are bit-exact, and cycles, D-cache misses
+and mispredictions are identical to the flip-flop arrays. When we inverted the gshare write
+enable, the mispredictions rose 8.9$\times$; when we inverted the cache byte enable, the core did
+not start. In Design Compiler all 250 and 360 macros link, and the macro area equals count
+$\times$ library area.
+
+\subsection{X3 clock and register file}
+\label{sec:sramres}
+X3 first reached 207.7\,MHz with the memories in SRAM: the worst path ran through the vector
+write-through compare into \texttt{vsmul}. We computed the write-through hit one cycle earlier and
+merged the rounding constant into the product (same results and cycles), and with the minimum
+memories X3 reaches 230.7\,MHz; the worst path now ends at the I-cache, through the branch
+misprediction signal. The whole model is then about $17.18\times0.99\times230.7/250 \approx
+15.7\times$ faster than scalar code in time. The vector register file stays in flip-flops
+(56{,}000\,$\mu$m$^2$): it needs four read ports, so in two-port SRAM macros it would need four
+copies, about 298{,}000\,$\mu$m$^2$.
+
+\subsection{Speedup and area}
+We give speedup and area side by side and do not combine them into one ratio; a ratio hides which
+of the two changed and depends on what the area includes. Table~\ref{tab:sum} summarizes.
+
+\begin{table}[t]
+\caption{Summary: performance and hardware cost (whole model)}
+\label{tab:sum}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & RV64IMC & + X1 & + X3 \\
+\midrule
+Instructions (Spike) & 4{,}321.7M & 575.1M & 186.0M \\
+Cycles (RTL) & 4{,}512.8M & 722.5M & 262.6M \\
+Speedup in cycles & 1.00 & 6.25 & 17.18 \\
+Memories (I\$ / D\$ KB, ways) & 4 / 8, 2 & 4 / 16, 4 & 4 / 16, 4 \\
+Fmax (MHz) & 250.1 & 250.0 & 230.7 \\
+Speedup in time ($\approx$) & 1.00 & 6.2 & 15.7 \\
+Total area & 1.81\,mm$^2$ & +14.6\% & +35.3\% \\
+Memory macros & 1.47\,mm$^2$ & +16.0\% & +16.0\% \\
+Core logic only (no memories) & 0.49\,mm$^2$ & +4.8\% & +70.9\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Design space}
+Table~\ref{tab:ds} lists the main alternatives at each step and the measurement behind each choice.
+
+\begin{table}[t]
+\caption{Design alternatives and the measurement behind each choice}
+\label{tab:ds}
+\centering\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}p{0.2\columnwidth}p{0.33\columnwidth}p{0.43\columnwidth}@{}}
+\toprule
+Question & Alternatives & Choice and reason \\
+\midrule
+Software baseline & unroll only; $4\times4$ tiles & $2\times4$: $4\times4$ needs more than 31 registers \\
+MAC accumulator & \texttt{dot8}+\texttt{addw}; hidden accumulators & rd accumulates: $-25\%$ instructions, no new state \\
+Accumulator width & 16, 32, 64 bits & 32: worst case 13.5M; 16 bits overflow \\
+Requantization & software; SRDHM only & fused, two tie rules: $-42$ instr./output, bit-exact \\
+Beyond X1 & X2 hidden array; X3 vector rows & X3: no hidden state, $-16\%$ instructions \\
+Vector unit scope & full RVV; kernel subset & subset: only what the kernels execute \\
+Vector loads & 256-bit cache path; 64-bit micro-ops & micro-ops: no cache change; 8 cycles per 64 B \\
+Vector hazards & forwarding; stall + write-through & stall: kernels rotate 8 accumulators \\
+Memories & flip-flops; SRAM macros & SRAM for caches and predictor; VRF in flip-flops (5$\times$ smaller) \\
+Memory size & fewer sets; fewer ways & fewer ways (64-word macros): base 8\,KB 2-way D\$; X1, X3 16\,KB 4-way; I\$ 4\,KB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Other observations}
+\begin{itemize}
+\item \textbf{Accumulate in rd.} \texttt{qmac8} saves 25\% of the instructions and 23\% of the
+cycles against \texttt{dot8}+\texttt{addw}, for a third read port of 1{,}929\,$\mu$m$^2$ and no
+effect on the worst path.
+\item \textbf{ISA level vs.\ cycle level.} The gap grows with each extension: X3 has 7.7$\times$
+fewer instructions than X1 in the QKV layer but 5.3$\times$ fewer cycles, because a vector load
+takes one cycle per 8 bytes. A 256-bit path from the D-cache would be the next microarchitectural step.
+\item \textbf{Limitations.} The RTL memory has no wait states; X2 has no RTL; X3 implements only the
+RVV subset that the kernels use and is verified through the kernels; the SRAM connection was
+simulated with behavioral macro models, not with a gate-level netlist.
+\end{itemize}
+
+\section{Conclusion}
+The workload bottleneck of a W8A8 Transformer on RV64IMC is one multiply and one add per MAC with
+byte loads, followed by the per-output requantization. X1 removes them with a packed INT8 MAC that
+accumulates in rd and a fused, TFLite-exact requantization: 7.51$\times$ fewer instructions and
+6.25$\times$ fewer cycles for the whole model at the same 250\,MHz. X3 keeps one output row per
+vector register and reaches 17.18$\times$ in cycles and about 15.7$\times$ in time at 230.7\,MHz.
+With SRAM memories sized to each core, X1 costs 14.6\% and X3 35.3\% more area, mostly because
+the faster cores need a 4-way D-cache. The next
+bottlenecks are softmax and LayerNorm at the ISA level and the 64-bit load path in the
+microarchitecture. All code, patches, scripts and expected counts are in the repository.
+
+\begin{thebibliography}{9}
+\bibitem{wally} D. Harris, J. Stine, S. Harris, R. Thompson, \emph{RISC-V System-on-Chip Design}.
+Morgan Kaufmann, 2025; CV-Wally, \url{https://github.com/openhwgroup/cvw}.
+\bibitem{deit} H. Touvron \emph{et al.}, ``Training data-efficient image transformers \&
+distillation through attention,'' in \emph{Proc. ICML}, 2021.
+\bibitem{jacob} B. Jacob \emph{et al.}, ``Quantization and training of neural networks for
+efficient integer-arithmetic-only inference,'' in \emph{Proc. CVPR}, 2018.
+\bibitem{llamacpp} G. Gerganov \emph{et al.}, llama.cpp, \url{https://github.com/ggml-org/llama.cpp}.
+\end{thebibliography}
+
+\end{document}
